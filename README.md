@@ -1,0 +1,68 @@
+# AI document forgery detection
+
+Detect and localize document fields (amounts, dates, numbers) that were re-drawn by diffusion models in photos, scans and screenshots of receipts and forms.
+
+**Research question:** can a localization detector trained on one set of generators generalize to an unseen one (GPT-Image-2), stay robust to messenger-style recompression, and beat TruFor?
+
+## Data
+
+| Dataset | Role | Generators |
+|---|---|---|
+| [AIForge-Doc v1](https://huggingface.co/datasets/Scam-AI/AIForge-Doc-v1) | train + "seen generator" test | Gemini 2.5 Flash Image, Ideogram v2 Edit |
+| [AIForge-Doc v2](https://huggingface.co/datasets/Scam-AI/AIForge-Doc-v2) | main "unseen generator" test | GPT-Image-2 |
+
+Masks: 0 = authentic, 255 = forged. Source documents come from CORD, SROIE, WildReceipt and XFUND; train/test splits are made by source document ID to avoid leakage.
+
+## Approach
+
+- RGB branch: SegFormer-B2 (`nvidia/mit-b2`), fine-tuned.
+- Noise branch: 30 fixed SRM filters + small CNN, fused with RGB features at 4 levels.
+- Lightweight SegFormer-style decoder → pixel mask; image score = mean of top-k mask pixels.
+- Training on 512×512 patches at native resolution; sliding-window inference.
+- Loss: BCE + soft Dice. Augmentations: 1–3 JPEG passes (q 60–95), down/upscale, blur.
+
+Metrics: image-level AUC-ROC and AP, pixel-level F1 and IoU, plus a degradation curve over 0–3 JPEG recompressions.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+```
+
+Both datasets are gated: request access on their HF pages, create a read token at https://huggingface.co/settings/tokens, then:
+
+```bash
+export HF_TOKEN=hf_...            # PowerShell: $env:HF_TOKEN = "hf_..."
+python src/download.py            # both versions -> data/raw/aiforge_v1, data/raw/aiforge_v2
+python src/download.py --only v1  # a single version
+```
+
+The download is resumable — just re-run the command if it is interrupted.
+
+## Repository layout
+
+```
+├── configs/            # yaml experiment configs
+├── data/               # datasets (not in git)
+├── notebooks/          # visualization, error analysis
+├── src/
+│   ├── download.py     # fetch AIForge-Doc v1/v2
+│   ├── dataset.py      # patches, augmentations, split by document ID
+│   ├── model.py        # SegFormer + SRM branch
+│   ├── losses.py
+│   ├── train.py
+│   ├── eval.py         # AUC, AP, F1, IoU, compression degradation
+│   ├── eval_trufor.py
+│   └── shortcut_check.py
+├── app/app.py          # Gradio demo
+└── results/results.md  # all results, including negative ones
+```
+
+## Baselines (from the AIForge-Doc paper, arXiv 2602.20569)
+
+| Method | v1 AUC | v1 pixel IoU | v2 AUC |
+|---|---|---|---|
+| TruFor zero-shot | 0.751 | 0.020 | 0.599 |
+| Humans | — | — | 0.501 |
+
+Results of this project: [results/results.md](results/results.md).

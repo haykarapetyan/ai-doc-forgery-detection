@@ -1,0 +1,27 @@
+# Core DL. On a GPU box install torch first with the matching CUDA wheel:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+torch>=2.4
+torchvision>=0.19
+transformers>=4.45      # SegFormer (nvidia/mit-b2)
+diffusers>=0.31         # FLUX.1 Fill for own forgeries (optional stage)
+accelerate>=1.0
+huggingface_hub>=0.26   # dataset download, Spaces
+
+# Data, augmentation, metrics
+numpy
+pandas
+pillow
+opencv-python-headless
+albumentations>=1.4
+scikit-learn
+pyyaml
+tqdm
+
+# Analysis and demo
+matplotlib
+jupyter
+gradio>=5.0
+
+# Optional, heavy: only needed to generate own FLUX forgeries (OCR to find fields)
+# paddleocr
+# paddlepaddle-gpu
