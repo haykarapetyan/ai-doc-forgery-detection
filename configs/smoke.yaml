@@ -1,0 +1,13 @@
+# CPU smoke test: wiring check on 3 images, not a training run.
+seed: 42
+backbone: nvidia/mit-b2
+pretrained: true        # falls back to random init if the HF download fails
+patch: 512
+batch_size: 3
+lr: 6.0e-5
+overfit_steps: 8        # loss on one fixed batch must go down
+n_images: 3             # 2 forged + 1 authentic, smallest from the val split
+eval_jpeg: [0, 1]
+loss:
+  bce_weight: 1.0
+  dice_weight: 1.0

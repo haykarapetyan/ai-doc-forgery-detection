@@ -1,0 +1,118 @@
+{
+ "config": {
+  "seed": 42,
+  "backbone": "nvidia/mit-b2",
+  "pretrained": true,
+  "patch": 512,
+  "batch_size": 3,
+  "lr": 6e-05,
+  "overfit_steps": 8,
+  "n_images": 3,
+  "eval_jpeg": [
+   0,
+   1
+  ],
+  "loss": {
+   "bce_weight": 1.0,
+   "dice_weight": 1.0
+  }
+ },
+ "device": "cpu",
+ "torch": "2.15.0+cpu",
+ "srm": "30 kernels, all zero-sum",
+ "dataset": {
+  "items": [
+   "data/raw/aiforge_v1/TrainingSet/images/000001998.png",
+   "data/raw/aiforge_v1/TrainingSet/images/000001933.png",
+   "data/raw/aiforge_v1/TrainingSet/authentic/58b1ce15f0c255ae8b732efba173e32e17a7a20c.png"
+  ],
+  "patch_pos_frac": [
+   0.0054,
+   0.0072,
+   0.0
+  ]
+ },
+ "pretrained_backbone": true,
+ "params_M": 25.7,
+ "grad_abs_sum": {
+  "rgb_stem": 70.45326232910156,
+  "noise_stem": 7.818195819854736
+ },
+ "sec_per_step_cpu": 2.58,
+ "overfit_losses": [
+  1.7539,
+  1.737,
+  1.6839,
+  1.677,
+  1.6441,
+  1.6107,
+  1.5792,
+  1.5902
+ ],
+ "fallback_no_noise": "forward ok",
+ "eval": {
+  "jpeg0": {
+   "summary": {
+    "n_forged": 2,
+    "n_authentic": 1,
+    "auc": 0.5,
+    "ap": 0.8333333333333333,
+    "pixel_f1": 0.05944108037242332,
+    "pixel_iou": 0.03137303769812986
+   },
+   "per_image": [
+    {
+     "path": "data/raw/aiforge_v1/TrainingSet/images/000001998.png",
+     "label": 1,
+     "score": 0.5140425562858582,
+     "f1": 0.007386487073647621,
+     "iou": 0.003706934147405146
+    },
+    {
+     "path": "data/raw/aiforge_v1/TrainingSet/images/000001933.png",
+     "label": 1,
+     "score": 0.5165437459945679,
+     "f1": 0.11149567367119902,
+     "iou": 0.059039141248854565
+    },
+    {
+     "path": "data/raw/aiforge_v1/TrainingSet/authentic/58b1ce15f0c255ae8b732efba173e32e17a7a20c.png",
+     "label": 0,
+     "score": 0.5158591866493225
+    }
+   ]
+  },
+  "jpeg1": {
+   "summary": {
+    "n_forged": 2,
+    "n_authentic": 1,
+    "auc": 1.0,
+    "ap": 1.0,
+    "pixel_f1": 0.1058192857075903,
+    "pixel_iou": 0.055956974434123855
+   },
+   "per_image": [
+    {
+     "path": "data/raw/aiforge_v1/TrainingSet/images/000001998.png",
+     "label": 1,
+     "score": 0.5231993198394775,
+     "f1": 0.08818604651162791,
+     "iou": 0.04612689762553523
+    },
+    {
+     "path": "data/raw/aiforge_v1/TrainingSet/images/000001933.png",
+     "label": 1,
+     "score": 0.5199152827262878,
+     "f1": 0.12345252490355271,
+     "iou": 0.06578705124271249
+    },
+    {
+     "path": "data/raw/aiforge_v1/TrainingSet/authentic/58b1ce15f0c255ae8b732efba173e32e17a7a20c.png",
+     "label": 0,
+     "score": 0.5159966945648193
+    }
+   ]
+  }
+ },
+ "total_sec": 29.4
+}

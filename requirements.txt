@@ -16,6 +16,7 @@ albumentations>=1.4
 scikit-learn
 pyyaml
 tqdm
+tabulate                # markdown tables in shortcut_check.py
 
 # Analysis and demo
 matplotlib

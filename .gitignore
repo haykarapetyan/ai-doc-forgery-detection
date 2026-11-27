@@ -1,5 +1,6 @@
 # Data (downloaded from HF, never committed)
-data/
+data/*
+!data/splits.json
 
 # Checkpoints and model weights
 checkpoints/

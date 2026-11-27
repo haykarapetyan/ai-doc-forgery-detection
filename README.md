@@ -39,6 +39,16 @@ python src/download.py --only v1  # a single version
 
 The download is resumable — just re-run the command if it is interrupted.
 
+Then build the index and document-grouped splits, run the checks:
+
+```bash
+python src/build_splits.py     # data/index.csv, data/splits.json, data/doc_links.csv
+python src/shortcut_check.py   # metadata-only classifier, results/shortcut_check.json
+python src/smoke_test.py       # CPU wiring test on 3 images
+```
+
+Note: v2 authentic images are not on the HF hub; v2 negatives are the v1 authentic images of the same source documents. The official splits leak documents between v1 train and v2 test, which is why `data/splits.json` regroups by recovered document (details in [results/results.md](results/results.md)).
+
 ## Repository layout
 
 ```
@@ -47,13 +57,15 @@ The download is resumable — just re-run the command if it is interrupted.
 ├── notebooks/          # visualization, error analysis
 ├── src/
 │   ├── download.py     # fetch AIForge-Doc v1/v2
-│   ├── dataset.py      # patches, augmentations, split by document ID
+│   ├── build_splits.py # image index, document IDs from pixels, splits.json
+│   ├── dataset.py      # patches, augmentations, split loading
 │   ├── model.py        # SegFormer + SRM branch
 │   ├── losses.py
 │   ├── train.py
 │   ├── eval.py         # AUC, AP, F1, IoU, compression degradation
 │   ├── eval_trufor.py
-│   └── shortcut_check.py
+│   ├── shortcut_check.py
+│   └── smoke_test.py   # CPU end-to-end wiring test
 ├── app/app.py          # Gradio demo
 └── results/results.md  # all results, including negative ones
 ```
@@ -62,7 +74,8 @@ The download is resumable — just re-run the command if it is interrupted.
 
 | Method | v1 AUC | v1 pixel IoU | v2 AUC |
 |---|---|---|---|
-| TruFor zero-shot | 0.751 | 0.020 | 0.599 |
+| TruFor zero-shot | 0.751 | 0.358 | 0.599 |
+| DocTamper zero-shot | 0.563 | 0.020 | 0.585 |
 | Humans | — | — | 0.501 |
 
 Results of this project: [results/results.md](results/results.md).
