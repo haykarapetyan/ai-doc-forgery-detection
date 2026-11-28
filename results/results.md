@@ -87,7 +87,7 @@ Features: width, height, aspect, log pixels, log file size, bytes per pixel, PNG
 
 #### Open questions
 
-1. **The TruFor IoU baseline in the initial project plan was wrong (0.020 → 0.358).** The target "v1 IoU ≥ 0.30" is below the TruFor zero-shot baseline. Revise the goal (e.g. ≥ 0.45).
+1. ~~The TruFor IoU baseline in the initial project plan was wrong (0.020 → 0.358), so the target "v1 IoU ≥ 0.30" was below the TruFor zero-shot baseline.~~ **Resolved 2026-11-29:** the v1 target is now IoU ≥ 0.45.
 2. **v2 authentic images:** for now the v2 negatives are the v1 authentic images of the same documents. That should be equivalent: outside the mask, v2 forgeries match these v1 authentics with RMS = 0 on the 64×64 thumbnails (not verified at full resolution), and the shortcut check on v2 = 0.51. Still, 108/613 v2 test forgeries have no negative. Download the full package from Google Drive (AIForge-Doc-v2.0.zip) to get all 3066 pairs and `source_mapping.csv`, which would also verify the doc IDs.
 3. Comparing with the paper's v2 number requires evaluating TruFor on all 3066+3066 images as in the paper, while our model is evaluated on the clean test split only. Report both, and do not put them in the same column without a footnote.
 4. SROIE pairs with correlation 0.80–0.90 were not checked one by one. A few duplicates may remain unmerged (low risk: SROIE is 8% of v2 test).
