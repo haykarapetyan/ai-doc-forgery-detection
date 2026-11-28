@@ -70,12 +70,16 @@ def main():
     df = pd.read_csv("data/index.csv")
     splits = json.load(open("data/splits.json"))
 
-    train = eval_set(df, splits["train"]["forged"], splits["train"]["authentic"])
+    s = splits
+    # "authentic" = verified pairs (negatives of trained models); the rest is for comparison
+    train = eval_set(df, s["train"]["forged"], s["train"]["authentic"])
     tests = {
-        "v1_test_official": eval_set(df, splits["test_v1"]["forged"], splits["test_v1"]["authentic_official"]),
-        "v1_test_clean": eval_set(df, splits["test_v1"]["forged"], splits["test_v1"]["authentic_clean"]),
-        "v1_test_paired": eval_set(df, splits["test_v1"]["forged"], splits["test_v1"]["authentic_paired"]),
-        "v2_test_paired": eval_set(df, splits["test_v2"]["forged"], splits["test_v2"]["authentic_paired"]),
+        "v1_test": eval_set(df, s["test_v1"]["forged"], s["test_v1"]["authentic"]),
+        "v1_test_official": eval_set(df, s["test_v1"]["forged"], s["test_v1"]["authentic_official"]),
+        "v2_test": eval_set(df, s["test_v2"]["forged"], s["test_v2"]["authentic"]),
+        "v2_test_v1_proxy": eval_set(df, s["test_v2"]["forged"], s["test_v2"]["authentic_v1_proxy"]),
+        "v2_all_zero_shot": eval_set(df, s["v2_all_zero_shot"]["forged"], s["v2_all_zero_shot"]["authentic"]),
+        "train_unverified": eval_set(df, s["train"]["forged"], s["train"]["authentic_unverified"]),
     }
 
     results = []
@@ -103,7 +107,7 @@ def main():
     json.dump(out, open("results/shortcut_check.json", "w"), indent=1)
 
     print("sizes:", sizes)
-    cols = ["features", "model", "train_cv"] + [k for k in results[0] if k.startswith(("v1", "v2"))]
+    cols = ["features", "model", "train_cv"] + [k for k in results[0] if k.startswith(("v1", "v2", "train_unv"))]
     print(pd.DataFrame(results)[cols].round(3).to_markdown(index=False))
     print("\nsingle-feature AUC:")
     print(pd.DataFrame(single).round(3).to_markdown())

@@ -23,6 +23,10 @@ from torch.utils.data import Dataset
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], np.float32)
 GRID_PAD = 16  # extra pixels around the patch so the JPEG grid offset is random
+# negatives used by default: "authentic" = verified pairs (differ from the forgery only
+# inside the mask). Other keys (authentic_official, *_unverified, *_v1_proxy) are for
+# zero-shot comparison with the paper and ablations.
+DEFAULT_NEGATIVES = {}
 
 
 def mask_path_for(image_path: str) -> str:
@@ -34,11 +38,11 @@ def mask_path_for(image_path: str) -> str:
 def load_split(name: str, splits_file: str = "data/splits.json", authentic_key: str | None = None):
     """Return a list of (image_path, mask_path_or_None) for one split.
 
-    authentic_key picks the negatives for test splits ("authentic_official" or
-    "authentic_paired"); train/val use "authentic".
+    authentic_key overrides the negatives (e.g. "authentic_official" for zero-shot
+    comparison with the paper); defaults are in DEFAULT_NEGATIVES.
     """
     s = json.load(open(splits_file))[name]
-    key = authentic_key or ("authentic" if "authentic" in s else "authentic_paired")
+    key = authentic_key or DEFAULT_NEGATIVES.get(name, "authentic")
     return [(p, mask_path_for(p)) for p in s["forged"]] + [(p, None) for p in s.get(key, [])]
 
 

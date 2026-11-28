@@ -16,9 +16,10 @@ All results go here immediately, including negative ones. Each entry: date, conf
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
 ² The v2 paper number uses all 3066 forged + 3066 authentic (train+test), not the test split.
 
-Evaluation sets for trained models (see `data/splits.json`, explained below):
-- **v1 test**: 812 official test forgeries vs `authentic_clean` (451). `authentic_official` (812) is for zero-shot only.
-- **v2 test**: 613 official test forgeries vs `authentic_paired` (504).
+Evaluation sets for trained models (`data/splits.json`, key `authentic`; updated 2026-11-29, see the log):
+- **v1 test**: 812 official test forgeries vs 641 verified paired authentics. `authentic_official` (812) is for zero-shot comparison only.
+- **v2 test**: 613 official test forgeries vs their 613 real v2 authentics.
+- **v2 all (paper protocol)**: `v2_all_zero_shot` = 3066 + 3066, for zero-shot baselines only (its train part shares documents with our train).
 
 ## Log
 
@@ -52,7 +53,7 @@ There is no usable document ID in the metadata. v1 `metadata.jsonl` has no `imag
 - Only 146 of 812 v1 test forgeries have their own authentic image in the dataset. The official v1 test negatives mostly come from other documents, with a different source mix: 0 SROIE, 262 XFUND among negatives vs 189 SROIE, 84 XFUND among forgeries.
 - WildReceipt has resized copies of the same receipt in both official train and test.
 
-**Splits (`data/splits.json`, seed 42).** Test forgeries keep their official membership. Every document that touches a test set is removed from train/val. Val is 10% of the remaining docs, stratified by source.
+**Splits (`data/splits.json`, seed 42)** — *superseded on 2026-11-29 (verified-pair negatives), see below.* Test forgeries keep their official membership. Every document that touches a test set is removed from train/val. Val is 10% of the remaining docs, stratified by source.
 
 | split | forged | authentic |
 |---|---|---|
@@ -64,7 +65,7 @@ There is no usable document ID in the metadata. v1 `metadata.jsonl` has no `imag
 
 `data/splits.json` is committed (POSIX paths relative to the repo root), so every machine uses the same split; rebuilding it gives identical numbers. Train/val ∩ tests = 0 documents; train ∩ val = 0. 2669 of 3249 v1 train forgeries remain (−18%). Keeping the official v1 test authentics would have cost ~560 more forgeries, so trained models use `authentic_clean` = official test authentics whose doc has no v1 train forgery, plus paired authentics.
 
-#### Shortcut check (`src/shortcut_check.py`, `results/shortcut_check.json`)
+#### Shortcut check (`src/shortcut_check.py`, `results/shortcut_check.json`) — *re-run on 2026-11-29, see below*
 
 Features: width, height, aspect, log pixels, log file size, bytes per pixel, PNG mode, PNG chunks, and optionally JPEG 8×8 blockiness. "→" means fit on train and evaluate on the test set; "cv" means 5-fold CV grouped by document inside that set.
 
@@ -88,8 +89,88 @@ Features: width, height, aspect, log pixels, log file size, bytes per pixel, PNG
 #### Open questions
 
 1. ~~The TruFor IoU baseline in the initial project plan was wrong (0.020 → 0.358), so the target "v1 IoU ≥ 0.30" was below the TruFor zero-shot baseline.~~ **Resolved 2026-11-29:** the v1 target is now IoU ≥ 0.45.
-2. **v2 authentic images:** for now the v2 negatives are the v1 authentic images of the same documents. That should be equivalent: outside the mask, v2 forgeries match these v1 authentics with RMS = 0 on the 64×64 thumbnails (not verified at full resolution), and the shortcut check on v2 = 0.51. Still, 108/613 v2 test forgeries have no negative. Download the full package from Google Drive (AIForge-Doc-v2.0.zip) to get all 3066 pairs and `source_mapping.csv`, which would also verify the doc IDs.
-3. Comparing with the paper's v2 number requires evaluating TruFor on all 3066+3066 images as in the paper, while our model is evaluated on the clean test split only. Report both, and do not put them in the same column without a footnote.
-4. SROIE pairs with correlation 0.80–0.90 were not checked one by one. A few duplicates may remain unmerged (low risk: SROIE is 8% of v2 test).
+2. ~~v2 authentic images: v1 authentics used as a proxy; assumed equivalent.~~ **Resolved 2026-11-29, and the assumption was wrong:** at full resolution 1030/2554 v1 proxies differ from the real v2 authentic (see the 2026-11-29 entry). The real v2 authentics are now used.
+3. Comparing with the paper's v2 number requires evaluating TruFor on all 3066+3066 images as in the paper (`v2_all_zero_shot`), while our model is evaluated on the test split only. Report both, and do not put them in the same column without a footnote.
+4. SROIE pairs with correlation 0.80–0.90 were not checked one by one. ~~A few duplicates may remain unmerged.~~ The source mapping found no missed v2 leak (2026-11-29); unmerged duplicates among v1-only documents cannot be ruled out.
 5. Ideogram covers only 422 v1 forgeries and never WildReceipt, so "per generator" analysis on v1 is confounded with source.
 6. Install the CUDA build of torch (cu128) for the RTX 4050 if local short trainings are wanted; the main training stays on RunPod/Vast.
+
+### 2026-11-29 — Full v2 package: source mapping, real v2 negatives, decoder mismatch
+
+Input: `AIForge-Doc-v2.0.zip` (6.7 GB, 9202 files), unzipped to `data/AIForge-Doc-v2.0/`. Scripts: `src/verify_v2_full.py` → `results/v2_full_check.json`; `src/build_splits.py` now also reads the package.
+
+#### Package integrity
+- The forged images and masks on the HF hub are byte-identical to the package copies (6132/6132). The metadata is identical too.
+- `authentic_sha256` matches for all 3066 authentics (`verified = True` for all).
+- v2 forged vs v2 authentic: identical outside the mask for 3066/3066, different inside the mask for 3066/3066. This confirms the README claim.
+
+#### Our documents vs `source_mapping.csv`
+- Each of the 3066 specs has its own source file (3066 distinct files). The mapping therefore cannot test "one file split into two docs" (0 such pairs). Recall was already checked via `image_id` (100%).
+- Adding the 3066 v2 authentics to the pixel matching created no new document: still 4047 docs, and every v2 authentic joined the doc of its forgery.
+- **165 pairs of different source files ended up in one doc.** Full-resolution check of the v2 authentics:
+
+| source | pairs | what they are | verdict |
+|---|---|---|---|
+| byte-identical files under different names (CORD 2, SROIE 35) | 37 | same sha256 | true duplicates |
+| CORD, same size | 78 | corr ≈ 1.000, mean abs diff 0.13 | true duplicates (re-encoded) |
+| WildReceipt, same/different size | 21 + 12 | corr 0.98–1.00 | true duplicates (resized copies) |
+| SROIE | 8 | corr 0.60–0.72 | unclear: re-scan or same-store receipt |
+| XFUND | 9 | corr 0.35–0.77, ~8% pixels differ by >30 | **false merges** (same form template, different content) |
+
+- So ~17 pairs are over-merged. That is the safe direction: the split is stricter, nothing leaks.
+- **Leak check: no missed leak.** We mapped 5104 train/val and 2576 test images to their source file (via spec, or via identical pixels to a v2 authentic) and compared them; nothing is shared. Shared source files 0, shared identical pixel arrays 0, shared doc_ids 0.
+
+#### Full resolution: v2 authentic vs v1 authentic of the same document
+
+| source | same-shape pairs | identical outside the v2 mask |
+|---|---|---|
+| CORD | 813 | 738 |
+| SROIE | 262 | 74 |
+| WildReceipt | 1127 | 99 |
+| XFUND | 334 | 326 |
+| **total** | **2554** | **1524** (+3 only at another resolution, 509 docs without a v1 authentic) |
+
+- Where they differ, the difference is small but dense: median 12–13% of pixels differ, typical max 9 levels, mean 0.2.
+- This looks like **a different JPEG decode** of the same JPEG original: WildReceipt and SROIE are JPEG sources, CORD and XFUND are PNG and mostly identical. The remaining CORD differences come from duplicate copies picked as "the" v1 authentic.
+- **Which decode were the forgeries made from?** v1 forgery vs v2 authentic of the same spec: identical outside the mask for **3061/3061**. v1 forgery vs v1 authentic of the same doc: CORD 752/827, SROIE 442/766, **WildReceipt 131/1428**, XFUND 328/336.
+- So **v1 authentic files of WildReceipt/SROIE are not the image the forgeries were made from.** A detector trained on (v1 forged, v1 authentic) can separate them by the decoder fingerprint on every pixel, not by the forgery. The metadata shortcut check cannot see this. The previous v2 proxy negatives had the same flaw.
+
+**Decision: negatives = verified pairs only** (`data/pairs.csv`). For each forgery, the negative is an authentic that equals it outside the mask at full resolution. Candidates, in order: the v2 authentic of the same spec (for v1, only with the same bbox, because spec_ids are reused), then a v1 authentic of the same document. The two images then differ only inside the mask, so no global shortcut is possible by construction.
+- Pairs found: via v2 same spec 6127 (3066 v2 + 3061 v1), via v1 same doc 472, none 528 (v1-only forgeries whose v1 authentic is the other decode).
+- Unverified lists are kept for zero-shot comparison and ablation: `test_v1.authentic_official`, `test_v2.authentic_v1_proxy`, `train/val.authentic_unverified`.
+
+#### New splits (`data/splits.json`)
+
+| split | forged | negatives (`authentic`) | other keys |
+|---|---|---|---|
+| train | 2407 | 2089 | unverified 2992 |
+| val | 262 | 227 | unverified 303 |
+| test_v1 | 812 | 641 | official 812 (zero-shot only) |
+| test_v2 | 613 | **613 real v2 authentics** | v1 proxy 504 |
+| v2_train_pool | 1894 | 1894 | — |
+| v2_all_zero_shot | 3066 | 3066 | paper protocol |
+
+- Train+val forgeries are unchanged (2669). Val was redrawn once: it is now ordered by a stable document key (the smallest v1 path), so it no longer depends on row order.
+- Overlap check by document over all keys (official set excluded): train/val ∩ tests = 0, train ∩ val = 0, v2_train_pool ∩ tests = 0.
+- The official v1 test authentics share 615 docs with train/val. That is expected: they are zero-shot only.
+
+#### Shortcut check, re-run with the new negatives
+
+"→" = fit on train (verified pairs), evaluate on the set; "cv" = 5-fold CV grouped by document inside the set.
+
+| features | model | train cv | v1 test → / cv | v1 official → / cv | **v2 test → / cv** | v2 v1-proxy → / cv | v2 all → / cv |
+|---|---|---|---|---|---|---|---|
+| meta | logreg | 0.533 | 0.492 / 0.554 | 0.486 / 0.632 | **0.505 / 0.504** | 0.519 / 0.508 | 0.505 / 0.505 |
+| meta | GBM | 0.553 | 0.543 / 0.590 | 0.588 / 0.654 | **0.506 / 0.494** | 0.516 / 0.497 | 0.553 / 0.499 |
+| meta+blockiness | logreg | 0.533 | 0.493 / 0.554 | 0.489 / 0.630 | **0.505 / 0.505** | 0.519 / 0.505 | 0.505 / 0.505 |
+| meta+blockiness | GBM | 0.549 | 0.534 / 0.579 | 0.587 / 0.656 | **0.487 / 0.525** | 0.500 / 0.509 | 0.566 / 0.517 |
+
+**Conclusion: passed, every AUC < 0.7.**
+- On v2 test with real negatives, every single feature has AUC 0.50: same size, same resolution, same container.
+- With verified pairs, the v1 test confound drops from 0.60–0.68 to 0.55–0.59 (CV inside the set). The official v1 set stays at 0.63–0.66, so it remains zero-shot only.
+- Caveat: this check covers metadata only. The decoder mismatch above is a pixel-level shortcut the check cannot see; verified pairs are the remedy.
+
+#### Open questions (new)
+7. 528 v1-only forgeries have no verified negative (mostly WildReceipt/SROIE). They stay in train as positives, but their documents give no negatives. Generating negatives by re-decoding the original JPEGs is impossible without the source JPEG files.
+8. Ablation worth one short run: train with `authentic_unverified` vs verified pairs. If the unverified model scores much higher on v1 test but lower on v2, it learned the decoder fingerprint.
+9. The 9 false XFUND merges could be split with a full-resolution check (corr < 0.9) inside `build_splits.py`. This is low priority: it only removes a few documents from train.

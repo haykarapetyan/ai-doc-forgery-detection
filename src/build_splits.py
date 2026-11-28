@@ -9,6 +9,8 @@ once the bboxes are blanked out.
 Outputs:
     data/index.csv    one row per image (forged + authentic, v1 + v2) with metadata
     data/splits.json  train / val / test lists, grouped by recovered doc_id
+    data/pairs.csv    forged -> authentic that equals it outside the mask (negatives)
+    data/doc_links.csv  pixel links that formed the documents
 
 Usage:
     python src/build_splits.py [--root data/raw]
@@ -79,9 +81,28 @@ def read_image(job):
     return out
 
 
-def collect_rows(root: Path) -> pd.DataFrame:
+def collect_v2_authentic(full_dir: Path) -> list[dict]:
+    """v2 authentic images from the full package (Google Drive zip), keyed by spec_id.
+
+    They are not on the HF hub; without the package v2 negatives fall back to the
+    v1 authentic image of the same document.
+    """
+    mapping = full_dir / "source_mapping.csv"
+    if not mapping.exists():
+        return []
+    sm = pd.read_csv(mapping, dtype=str)
+    return [{
+        "version": "v2", "role": "authentic",
+        "official_split": "train" if r.split == "training" else "test",
+        "path": (full_dir / r.authentic).as_posix(), "mask_path": None,
+        "spec_id": r.spec_id, "image_id": r.image_id, "source_dataset": r.source_dataset,
+        "authentic_name": f"v2_{r.split}_{r.new_id}",
+    } for r in sm.itertuples()]
+
+
+def collect_rows(root: Path, v2_full: Path) -> pd.DataFrame:
     """One row per image file, with provenance from metadata.jsonl."""
-    rows = []
+    rows = collect_v2_authentic(v2_full)
     for ver in ("v1", "v2"):
         base = root / f"aiforge_{ver}"
         for line in open(base / "metadata.jsonl", encoding="utf8"):
@@ -105,7 +126,7 @@ def collect_rows(root: Path) -> pd.DataFrame:
         for sub, split in (("TrainingSet", "train"), ("TestingSet", "test")):
             adir = base / sub / "authentic"
             if not adir.exists():
-                continue  # v2 authentics are not on the HF hub
+                continue  # v2 authentics are not on the HF hub (see collect_v2_authentic)
             for p in sorted(adir.glob("*.png")):
                 rows.append({
                     "version": ver, "role": "authentic", "official_split": split,
@@ -198,72 +219,121 @@ def assign_doc_ids(n, links):
 
 # ---------------------------------------------------------------- splits
 
-def make_splits(df: pd.DataFrame, val_frac: float) -> dict:
+def verify_job(job):
+    """First candidate authentic that equals the forgery outside its mask (full resolution)."""
+    fpath, mpath, candidates = job
+    with Image.open(fpath) as im:
+        f = np.asarray(im.convert("RGB"))
+    with Image.open(mpath) as im:
+        outside = np.asarray(im.convert("L")) <= 127
+    for c in candidates:
+        with Image.open(c) as im:
+            a = np.asarray(im.convert("RGB"))
+        if a.shape == f.shape and not np.any(f[outside] != a[outside]):
+            return c
+    return None
+
+
+def verified_pairs(df: pd.DataFrame, workers: int) -> pd.DataFrame:
+    """Pair every forgery with an authentic that differs from it only inside the mask.
+
+    Why: v1 forgeries share their background pixels with the v2 authentics (3061/3061
+    specs), but v1 authentic files of WildReceipt/SROIE are a different JPEG decode
+    (max diff ~10 levels on ~12% of pixels). A detector could learn "decoder
+    fingerprint = forged". Using only verified pairs rules that out by construction.
+    Candidates, in order: v2 authentic of the same spec (v1 needs the same bbox,
+    spec_ids are reused), then v1 authentics of the same recovered document.
+    """
+    f, a = df["role"] == "forged", df["role"] == "authentic"
+    v2_auth = df[(df.version == "v2") & a].set_index("spec_id")["path"]
+    v2_bbox = df[(df.version == "v2") & f].set_index("spec_id")["bbox"].map(json.dumps)
+    v1_auth = df[(df.version == "v1") & a].groupby("doc_id")["path"].apply(sorted)
+    jobs = []
+    for r in df[f].itertuples():
+        cands = []
+        same_spec = r.version == "v2" or v2_bbox.get(r.spec_id) == json.dumps(r.bbox)
+        if same_spec and r.spec_id in v2_auth.index:
+            cands.append(v2_auth[r.spec_id])
+        cands += v1_auth.get(r.doc_id, [])
+        jobs.append((r.path, r.mask_path, cands))
+    with ProcessPoolExecutor(workers) as ex:
+        found = list(ex.map(verify_job, jobs, chunksize=8))
+    out = pd.DataFrame({"forged": [j[0] for j in jobs], "authentic": found})
+    out["kind"] = np.where(out.authentic.isna(), "none",
+                           np.where(out.authentic.fillna("").str.contains("AIForge-Doc-v2.0"), "v2_same_spec", "v1_same_doc"))
+    return out
+
+
+def make_splits(df: pd.DataFrame, pairs: pd.DataFrame, val_frac: float) -> dict:
     """Test forgeries keep official membership; every doc touching a test leaves train.
 
-    535/812 official v1 test authentics are the sources of v1 *train* forgeries.
-    Removing all of them from train would cost ~560 training forgeries, so for
-    trained models the v1 negatives are "clean": official test authentics whose
-    doc has no v1 train forgery, plus paired authentics of the test forgeries.
-    The full official set is kept only for zero-shot baselines (paper comparison).
+    Negatives for trained models are verified pairs only (see verified_pairs).
+    Unverified lists are kept for zero-shot comparison with the paper and ablation:
+    - test_v1.authentic_official: the 812 official test authentics (535 are sources
+      of v1 train forgeries -> zero-shot only);
+    - test_v2.authentic_v1_proxy and *.authentic_unverified: v1 authentic files of
+      the same docs (different decode for WildReceipt/SROIE).
     """
     f, a = df["role"] == "forged", df["role"] == "authentic"
     v1, v2 = df["version"] == "v1", df["version"] == "v2"
     test = df["official_split"] == "test"
+    pair_of = pairs.set_index("forged")["authentic"].dropna()
 
-    v1_test_forged = df[v1 & f & test]
-    v2_test_forged = df[v2 & f & test]
-    v1_train_forged_docs = set(df[v1 & f & ~test].doc_id) - set(v1_test_forged.doc_id) - set(v2_test_forged.doc_id)
+    def neg(forged):
+        return sorted({pair_of[p] for p in forged.path if p in pair_of.index})
 
-    # Negatives: "paired" = the authentic image of the same document as each test forgery.
-    first_auth = df[a].drop_duplicates("doc_id").set_index("doc_id")["path"]
+    first_v1_auth = df[v1 & a].drop_duplicates("doc_id").set_index("doc_id")["path"]
 
-    def paired(forged):
-        return sorted({first_auth[d] for d in forged.doc_id if d in first_auth.index})
-
-    official_auth = df[v1 & a & test]
-    clean_auth = sorted(set(official_auth[~official_auth.doc_id.isin(v1_train_forged_docs)].path)
-                        | set(paired(v1_test_forged)))
-    test_paths = set(v1_test_forged.path) | set(v2_test_forged.path) | set(clean_auth) | set(paired(v2_test_forged))
-    test_docs = set(df[df.path.isin(test_paths)].doc_id)
-
-    # Train/val pool: v1 TrainingSet forgeries + any v1 authentic whose doc is not in a test.
-    pool = df[v1 & (df["official_split"] == "train") & f | (v1 & a)]
-    pool = pool[~pool.doc_id.isin(test_docs)]
-    docs = np.array(sorted(pool.doc_id.unique()))
-    rng = np.random.default_rng(SEED)
-    # stratify val by source dataset of the doc (authentic-only docs -> "unknown")
-    src = pool.dropna(subset=["source_dataset"]).groupby("doc_id")["source_dataset"].first()
-    val_docs = set()
-    for s in sorted(set(src.reindex(docs).fillna("unknown"))):
-        group = [d for d in docs if src.get(d, "unknown") == s]
-        rng.shuffle(group)
-        val_docs |= set(group[: int(round(len(group) * val_frac))])
+    def v1_auth_of_docs(forged):
+        return sorted({first_v1_auth[d] for d in forged.doc_id if d in first_v1_auth.index})
 
     def lst(sub):
         return sorted(sub["path"].tolist())
 
-    tr = pool[~pool.doc_id.isin(val_docs)]
-    va = pool[pool.doc_id.isin(val_docs)]
+    v1_test_forged = df[v1 & f & test]
+    v2_test_forged = df[v2 & f & test]
+    official_auth = df[v1 & a & test]
+    test_paths = (set(v1_test_forged.path) | set(v2_test_forged.path)
+                  | set(neg(v1_test_forged)) | set(neg(v2_test_forged)) | set(v1_auth_of_docs(v2_test_forged)))
+    test_docs = set(df[df.path.isin(test_paths)].doc_id)
+
+    # Train/val pool: v1 TrainingSet forgeries whose doc is not in a test.
+    pool = df[v1 & f & ~test & ~df.doc_id.isin(test_docs)]
+    # val by document, stratified by source; documents are ordered by their smallest
+    # v1 path so the draw does not depend on doc_id numbering (i.e. on row order)
+    doc_key = pool.groupby("doc_id")["path"].min()
+    src = pool.groupby("doc_id")["source_dataset"].first()
+    rng = np.random.default_rng(SEED)
+    val_docs = set()
+    for s in sorted(src.unique()):
+        group = sorted(src.index[src == s], key=doc_key.get)
+        rng.shuffle(group)
+        val_docs |= set(group[: int(round(len(group) * val_frac))])
+    tr, va = pool[~pool.doc_id.isin(val_docs)], pool[pool.doc_id.isin(val_docs)]
+    v1_auth_pool = df[v1 & a & ~df.doc_id.isin(test_docs)]
+
     v2_train = df[v2 & f & ~test & ~df.doc_id.isin(test_docs)]  # few-shot pool (plan B2)
     return {
         "seed": SEED,
-        "train": {"forged": lst(tr[tr.role == "forged"]), "authentic": lst(tr[tr.role == "authentic"])},
-        "val": {"forged": lst(va[va.role == "forged"]), "authentic": lst(va[va.role == "authentic"])},
-        "test_v1": {
-            "forged": lst(v1_test_forged),
-            "authentic_official": lst(official_auth),  # zero-shot only: leaks into train docs
-            "authentic_clean": clean_auth,
-            "authentic_paired": paired(v1_test_forged),
-        },
-        "test_v2": {"forged": lst(v2_test_forged), "authentic_paired": paired(v2_test_forged)},
-        "v2_train_pool": {"forged": lst(v2_train), "authentic_paired": paired(v2_train)},
+        "train": {"forged": lst(tr), "authentic": neg(tr),
+                  "authentic_unverified": lst(v1_auth_pool[~v1_auth_pool.doc_id.isin(val_docs)])},
+        "val": {"forged": lst(va), "authentic": neg(va),
+                "authentic_unverified": lst(v1_auth_pool[v1_auth_pool.doc_id.isin(val_docs)])},
+        "test_v1": {"forged": lst(v1_test_forged), "authentic": neg(v1_test_forged),
+                    "authentic_official": lst(official_auth)},
+        "test_v2": {"forged": lst(v2_test_forged), "authentic": neg(v2_test_forged),
+                    "authentic_v1_proxy": v1_auth_of_docs(v2_test_forged)},
+        "v2_train_pool": {"forged": lst(v2_train), "authentic": neg(v2_train)},
+        # paper protocol (all 3066 + 3066, train+test): zero-shot baselines only
+        "v2_all_zero_shot": {"forged": lst(df[v2 & f]), "authentic": lst(df[v2 & a])},
     }
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path("data/raw"))
+    ap.add_argument("--v2-full", type=Path, default=Path("data/AIForge-Doc-v2.0"),
+                    help="unzipped full v2 package with authentic/ and source_mapping.csv")
     ap.add_argument("--out", type=Path, default=Path("data"))
     ap.add_argument("--thumb", type=int, default=64)
     ap.add_argument("--thr-exact", type=float, default=1.0, help="coarse RMS below which pixels are identical")
@@ -273,7 +343,7 @@ def main():
     ap.add_argument("--workers", type=int, default=os.cpu_count())
     args = ap.parse_args()
 
-    df = collect_rows(args.root)
+    df = collect_rows(args.root, args.v2_full)
     print(f"{len(df)} images; reading pixels with {args.workers} workers ...")
     jobs = [(p, m, args.thumb) for p, m in zip(df["path"], df["mask_path"])]
     with ProcessPoolExecutor(args.workers) as ex:
@@ -285,7 +355,8 @@ def main():
     D = pairwise_rms(thumbs, thumb_weights(df, args.thumb))
     Wf = thumb_weights(df, FINE).reshape(len(df), FINE, FINE)
     links = find_links(df, D, fine, Wf, args.thr_exact, args.thr_coarse, args.min_corr)
-    links.assign(path_i=df.path.values[links.i], path_j=df.path.values[links.j])          .to_csv(args.out / "doc_links.csv", index=False)  # audit trail for the notebook
+    links.assign(path_i=df.path.values[links.i], path_j=df.path.values[links.j]).to_csv(
+        args.out / "doc_links.csv", index=False)  # audit trail for the notebook
     df["doc_id"] = assign_doc_ids(len(df), links)
     print("links by rule:", links["rule"].value_counts().to_dict())
 
@@ -294,7 +365,10 @@ def main():
 
     df.drop(columns=["bbox"]).assign(bbox=df["bbox"].map(lambda b: json.dumps(b) if isinstance(b, list) else "")) \
       .to_csv(args.out / "index.csv", index=False)
-    splits = make_splits(df, args.val_frac)
+    pairs = verified_pairs(df, args.workers)
+    pairs.to_csv(args.out / "pairs.csv", index=False)  # audit trail: forged -> verified authentic
+    print("verified pairs:", pairs.kind.value_counts().to_dict())
+    splits = make_splits(df, pairs, args.val_frac)
     splits["params"] = {"thumb": args.thumb, "fine": FINE, "thr_exact": args.thr_exact,
                         "thr_coarse": args.thr_coarse, "min_corr": args.min_corr, "val_frac": args.val_frac}
     with open(args.out / "splits.json", "w") as fh:

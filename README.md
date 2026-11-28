@@ -39,15 +39,22 @@ python src/download.py --only v1  # a single version
 
 The download is resumable — just re-run the command if it is interrupted.
 
-Then build the index and document-grouped splits, run the checks:
+v2 authentic images and `source_mapping.csv` are not on the HF hub. Download the full package [AIForge-Doc-v2.0.zip](https://drive.google.com/file/d/14rUt2SIOHSSEW_gYeywIaXtRTaYcwr4T/view) and unzip it into `data/`, so that the result is `data/AIForge-Doc-v2.0/`.
+
+Then build the index and document-grouped splits, and run the checks:
 
 ```bash
-python src/build_splits.py     # data/index.csv, data/splits.json, data/doc_links.csv
+python src/build_splits.py     # data/index.csv, splits.json, pairs.csv, doc_links.csv
+python src/verify_v2_full.py   # cross-check vs source_mapping.csv, results/v2_full_check.json
 python src/shortcut_check.py   # metadata-only classifier, results/shortcut_check.json
 python src/smoke_test.py       # CPU wiring test on 3 images
 ```
 
-Note: v2 authentic images are not on the HF hub; v2 negatives are the v1 authentic images of the same source documents. The official splits leak documents between v1 train and v2 test, which is why `data/splits.json` regroups by recovered document (details in [results/results.md](results/results.md)).
+Notes:
+- The official splits leak documents between v1 train and v2 test, so `data/splits.json` regroups by document (recovered from pixels and checked against `source_mapping.csv`).
+- Negatives are verified pairs: an authentic image that equals its forgery outside the mask. This matters because v1 authentic files of WildReceipt/SROIE are a different JPEG decode than the one the forgeries were made from.
+
+Details are in [results/results.md](results/results.md).
 
 ## Repository layout
 
@@ -57,7 +64,8 @@ Note: v2 authentic images are not on the HF hub; v2 negatives are the v1 authent
 ├── notebooks/          # visualization, error analysis
 ├── src/
 │   ├── download.py     # fetch AIForge-Doc v1/v2
-│   ├── build_splits.py # image index, document IDs from pixels, splits.json
+│   ├── build_splits.py # image index, document IDs from pixels, verified pairs, splits.json
+│   ├── verify_v2_full.py # cross-check against the v2 source mapping
 │   ├── dataset.py      # patches, augmentations, split loading
 │   ├── model.py        # SegFormer + SRM branch
 │   ├── losses.py

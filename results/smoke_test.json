@@ -23,31 +23,31 @@
  "dataset": {
   "items": [
    "data/raw/aiforge_v1/TrainingSet/images/000001998.png",
-   "data/raw/aiforge_v1/TrainingSet/images/000001933.png",
-   "data/raw/aiforge_v1/TrainingSet/authentic/58b1ce15f0c255ae8b732efba173e32e17a7a20c.png"
+   "data/raw/aiforge_v1/TrainingSet/images/000002052.png",
+   "data/AIForge-Doc-v2.0/TrainingSet/authentic/000001288.png"
   ],
   "patch_pos_frac": [
    0.0054,
-   0.0072,
+   0.0041,
    0.0
   ]
  },
  "pretrained_backbone": true,
  "params_M": 25.7,
  "grad_abs_sum": {
-  "rgb_stem": 70.45326232910156,
-  "noise_stem": 7.818195819854736
+  "rgb_stem": 51.327510833740234,
+  "noise_stem": 7.546744346618652
  },
- "sec_per_step_cpu": 2.58,
+ "sec_per_step_cpu": 2.89,
  "overfit_losses": [
-  1.7539,
-  1.737,
-  1.6839,
-  1.677,
-  1.6441,
-  1.6107,
-  1.5792,
-  1.5902
+  1.7563,
+  1.7286,
+  1.6885,
+  1.6808,
+  1.6424,
+  1.6251,
+  1.5808,
+  1.5747
  ],
  "fallback_no_noise": "forward ok",
  "eval": {
@@ -55,30 +55,30 @@
    "summary": {
     "n_forged": 2,
     "n_authentic": 1,
-    "auc": 0.5,
-    "ap": 0.8333333333333333,
-    "pixel_f1": 0.05944108037242332,
-    "pixel_iou": 0.03137303769812986
+    "auc": 0.0,
+    "ap": 0.5833333333333333,
+    "pixel_f1": 0.09005703902444051,
+    "pixel_iou": 0.04779002050316265
    },
    "per_image": [
     {
      "path": "data/raw/aiforge_v1/TrainingSet/images/000001998.png",
      "label": 1,
-     "score": 0.5140425562858582,
-     "f1": 0.007386487073647621,
-     "iou": 0.003706934147405146
+     "score": 0.5297524333000183,
+     "f1": 0.13719881708440393,
+     "iou": 0.07365188423901728
     },
     {
-     "path": "data/raw/aiforge_v1/TrainingSet/images/000001933.png",
+     "path": "data/raw/aiforge_v1/TrainingSet/images/000002052.png",
      "label": 1,
-     "score": 0.5165437459945679,
-     "f1": 0.11149567367119902,
-     "iou": 0.059039141248854565
+     "score": 0.5333331227302551,
+     "f1": 0.04291526096447708,
+     "iou": 0.021928156767308034
     },
     {
-     "path": "data/raw/aiforge_v1/TrainingSet/authentic/58b1ce15f0c255ae8b732efba173e32e17a7a20c.png",
+     "path": "data/AIForge-Doc-v2.0/TrainingSet/authentic/000001288.png",
      "label": 0,
-     "score": 0.5158591866493225
+     "score": 0.5334327220916748
     }
    ]
   },
@@ -86,33 +86,33 @@
    "summary": {
     "n_forged": 2,
     "n_authentic": 1,
-    "auc": 1.0,
-    "ap": 1.0,
-    "pixel_f1": 0.1058192857075903,
-    "pixel_iou": 0.055956974434123855
+    "auc": 0.0,
+    "ap": 0.5833333333333333,
+    "pixel_f1": 0.08350599227146999,
+    "pixel_iou": 0.04399109956825774
    },
    "per_image": [
     {
      "path": "data/raw/aiforge_v1/TrainingSet/images/000001998.png",
      "label": 1,
-     "score": 0.5231993198394775,
-     "f1": 0.08818604651162791,
-     "iou": 0.04612689762553523
+     "score": 0.5333296656608582,
+     "f1": 0.12189247311827957,
+     "iou": 0.06490175422525535
     },
     {
-     "path": "data/raw/aiforge_v1/TrainingSet/images/000001933.png",
+     "path": "data/raw/aiforge_v1/TrainingSet/images/000002052.png",
      "label": 1,
-     "score": 0.5199152827262878,
-     "f1": 0.12345252490355271,
-     "iou": 0.06578705124271249
+     "score": 0.5335003137588501,
+     "f1": 0.04511951142466042,
+     "iou": 0.023080444911260132
     },
     {
-     "path": "data/raw/aiforge_v1/TrainingSet/authentic/58b1ce15f0c255ae8b732efba173e32e17a7a20c.png",
+     "path": "data/AIForge-Doc-v2.0/TrainingSet/authentic/000001288.png",
      "label": 0,
-     "score": 0.5159966945648193
+     "score": 0.5364949703216553
     }
    ]
   }
  },
- "total_sec": 29.4
+ "total_sec": 22.1
 }

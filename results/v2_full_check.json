@@ -1,0 +1,49 @@
+{
+ "A_hf_equals_package": {
+  "files": 6132,
+  "identical": 6132
+ },
+ "B_authentic_sha256_matches": 3066,
+ "B_verified_flag_true": 3066,
+ "C_source_files": {
+  "specs": 3066,
+  "distinct_source_files": 3066,
+  "files_with_>1_spec": 0
+ },
+ "C_pairs": {
+  "same_file_same_doc": 0,
+  "same_file_split_into_different_docs": 0,
+  "different_files_merged_into_one_doc": 165
+ },
+ "E_v2_auth_vs_v1_auth": {
+  "specs": 3066,
+  "no_v1_authentic_in_doc": 509,
+  "only_different_resolution_v1": 3,
+  "same_shape": 2554,
+  "pixel_identical": 1524,
+  "identical_outside_mask": 1524,
+  "differs_outside_mask": 1030
+ },
+ "E_differs_detail": {
+  "diff_px_outside_mask_median": 33691.5,
+  "max_abs_diff_max": 255,
+  "examples": [
+   "000000023",
+   "000000044",
+   "000000061",
+   "000000074",
+   "000000096"
+  ]
+ },
+ "E_v2_forged_vs_v2_auth": {
+  "identical_outside_mask": 3066,
+  "differs_inside_mask": 3066
+ },
+ "D_leaks": {
+  "trainval_images_with_known_source": 5104,
+  "test_images_with_known_source": 2576,
+  "shared_source_files": 0,
+  "shared_identical_pixels": 0,
+  "shared_doc_ids": 0
+ }
+}
