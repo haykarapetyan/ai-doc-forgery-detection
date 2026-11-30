@@ -44,3 +44,6 @@ Thumbs.db
 # Gradio
 .gradio/
 flagged/
+
+# Third-party code and weights (TruFor baseline), fetched separately
+third_party/

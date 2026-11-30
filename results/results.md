@@ -8,13 +8,14 @@ All results go here immediately, including negative ones. Each entry: date, conf
 |---|---|---|---|---|---|
 | TruFor zero-shot (paper¹) | 0.751 | 0.358 | 0.599² | — | — |
 | DocTamper zero-shot (paper¹) | 0.563 | 0.020 | 0.585² | — | — |
-| TruFor zero-shot (reproduced) | | | | | |
+| TruFor zero-shot (reproduced³) | 0.694 | 0.343 | 0.624 | 0.224 | — |
 | TruFor fine-tuned on v1 | | | | | |
 | SegFormer-B2 | | | | | |
 | SegFormer-B2 + SRM | | | | | |
 
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
 ² The v2 paper number uses all 3066 forged + 3066 authentic (train+test), not the test split.
+³ Our test splits with verified-pair negatives (v1: 812 + 641, v2: 613 + 613), not the paper's sets. Images above 1.7 MP are tiled (see the 2026-11-30 entry). Image AUC from TruFor's detection score; IoU at threshold 0.5, mean over forged images.
 
 Evaluation sets for trained models (`data/splits.json`, key `authentic`; updated 2026-11-29, see the log):
 - **v1 test**: 812 official test forgeries vs 641 verified paired authentics. `authentic_official` (812) is for zero-shot comparison only.
@@ -174,3 +175,59 @@ Input: `AIForge-Doc-v2.0.zip` (6.7 GB, 9202 files), unzipped to `data/AIForge-Do
 7. 528 v1-only forgeries have no verified negative (mostly WildReceipt/SROIE). They stay in train as positives, but their documents give no negatives. Generating negatives by re-decoding the original JPEGs is impossible without the source JPEG files.
 8. Ablation worth one short run: train with `authentic_unverified` vs verified pairs. If the unverified model scores much higher on v1 test but lower on v2, it learned the decoder fingerprint.
 9. The 9 false XFUND merges could be split with a full-resolution check (corr < 0.9) inside `build_splits.py`. This is low priority: it only removes a few documents from train.
+
+### 2026-11-30 — TruFor zero-shot, reproduced on our test splits
+
+Script: `src/eval_trufor.py` → `results/trufor_zero_shot_test_{v1,v2}.json` + `_per_image.csv`. GPU: RTX 4050 Laptop (6 GB), torch 2.15.0+cu134.
+
+#### Setup (about 25 min, within the 3 h time box)
+- Code: `grip-unina/TruFor`, commit ae54475, cloned to `third_party/TruFor` (gitignored). Weights: the official `TruFor_weights.zip`, MD5 checked (7bee48f3…), epoch 81. Extra packages: `yacs`, `timm`.
+- The checkpoint failed to load with torch ≥ 2.6 (`weights_only=True` rejects numpy scalars). Fix: allowlist the numpy scalar/dtype types and keep `weights_only=True`, instead of unpickling arbitrary objects.
+- Inference is as in `test_docker/src/trufor_test.py`: RGB/256, full image, softmax map, sigmoid detection score.
+
+#### Deviation: tiling of large images
+- MiT-B2 attention is quadratic in the number of tokens. Memory probe on the 6 GB GPU: 1.64 MP fits in 3.3 GB (1.2 s). 2.36 MP takes 12 s and 3.2 MP takes 36 s, because Windows spills VRAM to RAM. The largest SROIE scans are ~35 MP, which cannot be done in one pass.
+- Images > 1.7 MP are split into 1280 px tiles with 256 px overlap. Tile maps are averaged. The image score is the max over tiles: an image counts as forged if any part is.
+- Tiled images: v2 141 forged + 141 authentic, v1 245 + 143. The max over tiles inflates the scores of large images. Both classes are affected under the paired design, but v1 has more tiled forged than tiled authentic images, so non-tiled images are reported separately.
+- Runtime: v2 60 min, v1 122 min.
+
+#### Results
+
+| set | images | AUC (det) | AP | AUC (top-k map) | pixel F1 | pixel IoU | F1 / IoU, TruFor protocol⁴ |
+|---|---|---|---|---|---|---|---|
+| v1 test, all | 812 + 641 | **0.694** | 0.678 | 0.645 | 0.423 | **0.343** | 0.425 / 0.343 |
+| v1 test, not tiled | 567 + 498 | 0.689 | 0.640 | 0.649 | 0.458 | 0.371 | 0.460 / 0.372 |
+| v1 test, tiled only | 245 + 143 | 0.709 | | | | | |
+| v2 test, all | 613 + 613 | **0.624** | 0.563 | 0.616 | 0.295 | **0.224** | 0.298 / 0.226 |
+| v2 test, not tiled | 472 + 472 | 0.647 | 0.579 | 0.640 | 0.362 | 0.278 | 0.366 / 0.280 |
+| v2 test, tiled only | 141 + 141 | 0.552 | | | | | |
+
+⁴ max(F1(map), F1(1 − map)) per image. It barely changes anything: TruFor's maps are not inverted.
+
+By source (AUC from det; IoU averaged over forged images):
+
+| source | v1 AUC | v1 IoU | v2 AUC | v2 IoU |
+|---|---|---|---|---|
+| CORD (PNG) | 0.501 | 0.028 | 0.494 | 0.019 |
+| XFUND (PNG) | 0.684 | 0.024 | 0.608 | 0.023 |
+| SROIE (JPEG) | 0.799 | 0.504 | 0.602 | 0.375 |
+| WildReceipt (JPEG) | 0.882 | 0.517 | 0.806 | 0.401 |
+
+- In v1, 25 of the 1453 images did not join `index.csv` by path. They are missing from the by-source table but are included in the main numbers.
+- By generator (IoU over forged images): v1 gemini-nano 0.366 (727 images), v1 qwen-inpaint 0.142 (85), v2 GPT-Image-2 0.224.
+
+#### Conclusions
+- **v2 AUC 0.624 vs the paper's 0.599.** Close. The sets differ: ours is test only, with real paired negatives; the paper's is all 3066 + 3066. `v2_all_zero_shot` was not run (3–4 h on this GPU). The conclusion is the same either way: on GPT-Image-2, TruFor is barely above chance.
+- **v1 AUC 0.694 vs the paper's 0.751; IoU 0.343 vs 0.358.** The IoU reproduces. The lower AUC is expected with verified-pair negatives: the official v1 authentics are a different JPEG decode (see the 2026-11-29 entry), which gives any detector a free global cue. The paper protocol (`--negatives authentic_official`) was not run.
+- **TruFor works only on sources whose originals are JPEG.**
+  - On CORD it is at chance (AUC 0.50, IoU 0.02). On XFUND the maps are useless (IoU 0.02).
+  - On WildReceipt/SROIE it localizes reasonably (IoU 0.40–0.52).
+  - Likely reason: in a JPEG original, the inpainted region breaks the 8×8 compression grid, and Noiseprint++ picks that up. A PNG original has no grid to break.
+  - Two consequences. First, our model has to beat TruFor mainly on CORD/XFUND. Second, the "after JPEG" test is more than a degradation test: recompression can erase the main cue TruFor relies on.
+- The v2 IoU target of the initial project plan (≥ 0.10) is already exceeded by TruFor zero-shot (0.224), and only thanks to the JPEG sources. **Suggestion: raise the v2 IoU target or report it per source.**
+- The tiled-only v2 AUC (0.552) is lower than the non-tiled one (0.647). Taking the max over tiles makes large authentic images look forged.
+
+#### Open questions (new)
+10. Run TruFor on `v2_all_zero_shot` (3066 + 3066) and on v1 with `authentic_official`, to compare directly with the paper's protocol. That takes ~5 h on the laptop or ~1 h on a rented GPU.
+11. Image score for tiled images: the max over tiles is biased by the tile count. Alternatives: the detection score of a downscaled whole image, or a top-k over the stitched map (`auc_map_topk` is already reported but comes out lower).
+12. The TruFor 2× JPEG column is empty. It will be filled together with our model's degradation curve.

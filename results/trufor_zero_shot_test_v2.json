@@ -1,0 +1,36 @@
+{
+ "split": "test_v2",
+ "negatives": "authentic (verified pairs)",
+ "max_mp": 1.7,
+ "tile": 1280,
+ "overlap": 256,
+ "device": "cuda",
+ "torch": "2.15.0+cu134",
+ "seconds": 3586.9,
+ "all": {
+  "n_forged": 613,
+  "n_authentic": 613,
+  "auc": 0.6239524814447173,
+  "ap": 0.5626838080857278,
+  "pixel_f1": 0.2950096882553979,
+  "pixel_iou": 0.2241857694952887,
+  "auc_map_topk": 0.6163986385252642,
+  "pixel_f1_trufor_protocol": 0.29791848913675256,
+  "pixel_iou_trufor_protocol": 0.22566018056367254
+ },
+ "not_tiled": {
+  "n_forged": 472,
+  "n_authentic": 472,
+  "auc": 0.6468305623384085,
+  "ap": 0.579121460847905,
+  "pixel_f1": 0.36202223085516155,
+  "pixel_iou": 0.27777102409432064,
+  "auc_map_topk": 0.639722780810112,
+  "pixel_f1_trufor_protocol": 0.3656535527504429,
+  "pixel_iou_trufor_protocol": 0.27961217251535664
+ },
+ "n_tiled": {
+  "forged": 141,
+  "authentic": 141
+ }
+}

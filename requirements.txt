@@ -1,5 +1,5 @@
 # Core DL. On a GPU box install torch first with the matching CUDA wheel:
-#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu134   (cu124 for older drivers)
 torch>=2.4
 torchvision>=0.19
 transformers>=4.45      # SegFormer (nvidia/mit-b2)
@@ -17,6 +17,10 @@ scikit-learn
 pyyaml
 tqdm
 tabulate                # markdown tables in shortcut_check.py
+
+# TruFor baseline (src/eval_trufor.py)
+yacs
+timm
 
 # Analysis and demo
 matplotlib
