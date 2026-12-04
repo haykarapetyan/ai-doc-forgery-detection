@@ -274,3 +274,61 @@ The removals barely move TruFor (v1 IoU −0.009). The conclusions of 2026-11-30
 
 **Eval speed-up** (`src/eval.py`). Image decoding moved to DataLoader workers; normalisation, window stitching and pixel metrics moved to the GPU. Outputs match the old code to ~1e-6. Val pass (489 images): 488 s → 98 s. JPEG re-compression now uses a per-image RNG seeded by path, so its qualities no longer depend on order (no JPEG results existed yet).
 
+
+### 2026-12-04 — SegFormer-B2 (no SRM branch): first training, test results and sanity checks
+
+Config `configs/segformer_b2.yaml`. MiT-B2 pretrained (`nvidia/mit-b2`) + SegFormer MLP decoder, `use_noise: false`. 512² patches at native resolution, mask-centred with p = 0.7. **No degradation augmentations** (planned as a separate step). BCE + soft Dice. AdamW: encoder lr 6e-5, decoder ×10, warmup 200 steps + cosine. Batch 16, fp16, 10 epochs × 276 steps. Seed 42. Train = 2365 forged + 2060 verified negatives. Best checkpoint by val AUC + pixel IoU = epoch 9 (val AUC 0.996, IoU 0.944). RTX 4090: 0.11 s/step, 9.2 GB. Training 0.29 h including validation after each epoch. Run by `scripts/run_pipeline.sh`. Per-source tables and the training curve are in `results/segformer_b2_summary.md`.
+
+| set | images | AUC | AP | pixel F1 | pixel IoU | TruFor zero-shot AUC / IoU |
+|---|---|---|---|---|---|---|
+| test_v1 | 781 + 623 | **0.997** | 0.998 | 0.962 | **0.934** | 0.694 / 0.334 |
+| test_v2 | 613 + 613 | **0.952** | 0.967 | 0.770 | **0.714** | 0.624 / 0.224 |
+| test_v2, 1× JPEG | 613 + 613 | 0.568 | 0.598 | — | 0.027 | not run |
+| test_v2, 2× JPEG | 613 + 613 | 0.563 | 0.585 | 0.024 | 0.018 | not run |
+
+By source (AUC / IoU):
+
+| source | test_v1 | test_v2 | test_v2 1× JPEG | test_v2 2× JPEG | TruFor test_v2 |
+|---|---|---|---|---|---|
+| CORD (PNG) | 1.000 / 0.924 | 1.000 / 0.907 | 0.575 / 0.042 | 0.557 / 0.024 | 0.494 / 0.019 |
+| XFUND (PNG) | 0.978 / 0.884 | 0.968 / 0.820 | 0.539 / 0.011 | 0.525 / 0.005 | 0.608 / 0.023 |
+| SROIE (JPEG) | 1.000 / 0.968 | 0.972 / 0.710 | 0.591 / 0.036 | 0.635 / 0.023 | 0.602 / 0.375 |
+| WildReceipt (JPEG) | 1.000 / 0.936 | 0.919 / 0.538 | 0.571 / 0.019 | 0.564 / 0.016 | 0.806 / 0.401 |
+| CORD + XFUND | 0.991 / 0.913 | 0.989 / 0.882 | 0.562 / 0.032 | 0.545 / 0.018 | 0.508 / 0.020 |
+
+JPEG passes use qualities drawn from 60–95 with a per-image seed, the same for every model.
+
+#### Sanity checks (the v1 numbers looked too good)
+
+1. **Random weights** (`eval.py --random-init`: no checkpoint, no pretrained encoder): test_v1 AUC 0.494 / IoU 0.018, test_v2 AUC 0.500 / IoU 0.016 (`results/sanity_random_init_test_*.json`). The evaluation code does not produce a high score by itself. The one outlier is SROIE v1, at 0.641 with a random net. It has an unbalanced 159 + 61 and only measures what the top-k of a random map does with page content. It is irrelevant to the trained model.
+2. **No overlap, no mask input.**
+   - Paths: test_v1 and test_v2 share 0 paths with train/val.
+   - File contents (sha256 of every file): 0 of 781 + 623 (v1) and 0 of 613 + 613 (v2) test files are byte-identical to a train/val file. Train ∩ val is 0 as well.
+   - Masks: no mask file is among the training inputs. In the code, the model only gets `read_rgb(path)` (`PatchDataset` → `b["image"]`). The mask goes only into the loss and, in eval, into the metrics after the prediction.
+   - Not re-checked here: near-duplicates at another resolution. Those are what the pixel-based document split is for, and v1.0.1 found 12 that it missed (removed on 2026-12-03).
+3. **False positives on authentic images** (`results/segformer_b2_false_positives.json`).
+   - Image score > 0.5: test_v1 1.1% (TPR 94.5%), test_v2 1.3% (TPR 80.4%).
+   - TPR at 5% FPR: v1 0.997, v2 0.891.
+   - Median score: 0.00 for authentics, 1.00 for forgeries.
+   - FPR by source on v2: CORD 0.5%, XFUND 1.2%, SROIE 1.5%, WildReceipt 1.9%.
+4. **10 example predictions** in `results/figures/segformer_b2/` (`index.json` says why each was picked).
+   - Per v2 source, the image with the median IoU: CORD 1.00 / XFUND 0.90 / SROIE / WildReceipt. Also the worst image for CORD, XFUND and WildReceipt, one typical v1 image, and the two highest-scoring authentics.
+   - The masks sit on the edited field. The XFUND median case has IoU 0.90 but image score only 0.37: the map is right, the confidence is low.
+   - The top v1 false positive is a SROIE scan. The model fires on the printed number "3180404" at the top. It looks like a digital overlay on the scan, i.e. "clean rendered text" just like an edit.
+5. **JPEG re-compression (test_v2):**
+   - Clean: AUC 0.952, IoU 0.714.
+   - After 1×: AUC 0.568, IoU 0.027.
+   - After 2×: AUC 0.563, IoU 0.018.
+   - At threshold 0.5 the TPR goes 0.80 → 0.05 after 2× JPEG; the FPR stays ~1%. The model simply stops seeing the edit.
+
+#### Conclusions
+- **Decision point of 2026-12-04 (initial project plan): passed by a wide margin.**
+  - Clean test_v2: AUC 0.952 vs TruFor 0.624.
+  - CORD + XFUND: IoU 0.882 vs TruFor 0.020.
+  - The sanity checks found neither leakage nor a bug in the evaluation, so the clean numbers look real.
+- **But the model relies on a fragile low-level trace.** A single JPEG pass at q 60–95 brings it to chance (AUC 0.57, IoU 0.03). This is on every source, including CORD/XFUND, where clean IoU is ~0.9.
+  - Likely explanation (not yet tested): the edited region carries the generator's/compositor's own high-frequency statistics. This is the same kind of artefact on both generators, which would also explain the transfer to GPT-Image-2. JPEG wipes it out.
+  - Without re-compression robustness the result does not answer the "messenger" half of the research question.
+- **The v1 numbers (0.997 / 0.934) are plausible for a seen generator with verified pairs.** The negatives differ from the forgeries only inside the field, so the task is purely local, and that trace is easy to see when the image is never re-compressed.
+- **Next:** the run with degradation augmentations (1–3 JPEG passes at q 60–95, downscale, blur; `data.degrade: true`) moves up in priority. It is the main candidate for fixing robustness, and the main-table column "after 2× JPEG" (now 0.563) is the number to watch. The SRM branch and the ablations come after that.
+- Open: the image score (top-0.1% mean) is low on small, correctly found fields (the XFUND example). Calibrate it, or compare it with the max, once the augmented model exists.

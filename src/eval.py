@@ -147,12 +147,16 @@ def main():
     ap.add_argument("--jpeg", type=int, nargs="+", default=[0])
     ap.add_argument("--limit", type=int, default=None, help="evaluate a random subset (debug)")
     ap.add_argument("--no-noise", action="store_true")
+    ap.add_argument("--random-init", action="store_true", help="sanity check: no checkpoint, random weights everywhere")
     ap.add_argument("--batch", type=int, default=16, help="sliding windows per forward pass")
     ap.add_argument("--out", default=None, help="prefix: writes <out>.json and <out>_jpeg<n>_per_image.csv")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = load_model(args.ckpt, device, use_noise=not args.no_noise)
+    if args.random_init:
+        torch.manual_seed(0)
+    model = load_model(None if args.random_init else args.ckpt, device, use_noise=not args.no_noise,
+                       pretrained=not args.random_init)
     items = load_split(args.split, authentic_key=args.negatives)
     if args.limit:
         items = random.Random(0).sample(items, min(args.limit, len(items)))

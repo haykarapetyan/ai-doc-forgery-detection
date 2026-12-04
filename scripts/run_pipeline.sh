@@ -6,6 +6,8 @@
 #
 # RESUME=1 continues training from last.pt (after a crash) instead of starting fresh.
 # Every step logs to <log_dir>/pipeline.log; the script stops at the first failing step.
+# At exit, scripts/finish_run.sh runs: on success it verifies the push, on failure it
+# commits the log tail to results/ and pushes; then it stops the pod via the RunPod API v2 (STOP_POD=0 keeps it).
 set -euo pipefail
 
 CONFIG=$1
@@ -23,6 +25,13 @@ CKPT_DIR=$(python -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['
 mkdir -p "$LOG_DIR"
 LOG="$LOG_DIR/pipeline.log"
 step() { echo "$(date '+%F %T') [pipeline] $*" | tee -a "$LOG"; }
+
+on_exit() {
+    rc=$?
+    [ $rc -ne 0 ] && step "ERROR: step failed (exit $rc)"
+    bash scripts/finish_run.sh "$([ $rc -eq 0 ] && echo ok || echo fail)" "$NAME" "$LOG_DIR" || true
+}
+trap on_exit EXIT
 
 step "start: config=$CONFIG name=$NAME row='$ROW' eval_flags='${EVAL_FLAGS[*]:-}'"
 

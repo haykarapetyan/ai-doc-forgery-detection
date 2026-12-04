@@ -1,0 +1,72 @@
+[
+ {
+  "file": "00_test_v2_cord_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000130.png",
+  "why": "v2 typical (median IoU)",
+  "score": 1.0,
+  "iou": 0.93
+ },
+ {
+  "file": "01_test_v2_cord_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000003.png",
+  "why": "v2 worst IoU",
+  "score": 0.501,
+  "iou": 0.332
+ },
+ {
+  "file": "02_test_v2_xfund_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000608.png",
+  "why": "v2 typical (median IoU)",
+  "score": 0.366,
+  "iou": 0.899
+ },
+ {
+  "file": "03_test_v2_xfund_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000545.png",
+  "why": "v2 worst IoU",
+  "score": 0.0,
+  "iou": 0.0
+ },
+ {
+  "file": "04_test_v2_sroie_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000500.png",
+  "why": "v2 typical (median IoU)",
+  "score": 1.0,
+  "iou": 0.88
+ },
+ {
+  "file": "05_test_v2_wildreceipt_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000405.png",
+  "why": "v2 typical (median IoU)",
+  "score": 1.0,
+  "iou": 0.708
+ },
+ {
+  "file": "06_test_v2_wildreceipt_forged.png",
+  "path": "data/raw/aiforge_v2/TestingSet/images/000000463.png",
+  "why": "v2 worst IoU",
+  "score": 0.0,
+  "iou": 0.0
+ },
+ {
+  "file": "07_test_v1_cord_forged.png",
+  "path": "data/raw/aiforge_v1/TestingSet/images/000000174.png",
+  "why": "v1 typical (median IoU)",
+  "score": 1.0,
+  "iou": 0.96
+ },
+ {
+  "file": "08_test_v1_sroie_authentic.png",
+  "path": "data/AIForge-Doc-v2.0/TrainingSet/authentic/000002053.png",
+  "why": "highest-scoring authentic",
+  "score": 1.0,
+  "iou": null
+ },
+ {
+  "file": "09_test_v2_wildreceipt_authentic.png",
+  "path": "data/AIForge-Doc-v2.0/TestingSet/authentic/000000235.png",
+  "why": "highest-scoring authentic",
+  "score": 1.0,
+  "iou": null
+ }
+]

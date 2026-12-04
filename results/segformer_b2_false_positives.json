@@ -1,0 +1,41 @@
+{
+ "test_v1": {
+  "FPR@0.5": 0.011,
+  "TPR@0.5": 0.945,
+  "TPR@FPR5%": 0.997,
+  "authentic score median": 0.0,
+  "forged score median": 1.0,
+  "by_source FPR@0.5": {
+   "cord": 0.02,
+   "xfund": 0.012,
+   "sroie": 0.016,
+   "wildreceipt": 0.004
+  }
+ },
+ "test_v2": {
+  "FPR@0.5": 0.013,
+  "TPR@0.5": 0.804,
+  "TPR@FPR5%": 0.891,
+  "authentic score median": 0.0,
+  "forged score median": 1.0,
+  "by_source FPR@0.5": {
+   "cord": 0.005,
+   "xfund": 0.012,
+   "sroie": 0.015,
+   "wildreceipt": 0.019
+  }
+ },
+ "test_v2 2xJPEG": {
+  "FPR@0.5": 0.008,
+  "TPR@0.5": 0.047,
+  "TPR@FPR5%": 0.116,
+  "authentic score median": 0.0,
+  "forged score median": 0.0,
+  "by_source FPR@0.5": {
+   "cord": 0.005,
+   "xfund": 0.012,
+   "sroie": 0.0,
+   "wildreceipt": 0.011
+  }
+ }
+}
