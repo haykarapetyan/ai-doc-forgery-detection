@@ -10,7 +10,7 @@ All results go here immediately, including negative ones. Each entry: date, conf
 | DocTamper zero-shot (paper¹) | 0.563 | 0.020 | 0.585² | — | — |
 | TruFor zero-shot (reproduced³) | 0.694 | 0.334 | 0.624 | 0.224 | — |
 | TruFor fine-tuned on v1 | | | | | |
-| SegFormer-B2 | | | | | |
+| SegFormer-B2 | 0.997 | 0.934 | 0.952 | 0.714 | 0.563 |
 | SegFormer-B2 + SRM | | | | | |
 
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
