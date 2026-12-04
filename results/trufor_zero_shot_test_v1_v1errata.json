@@ -1,0 +1,76 @@
+{
+ "split": "test_v1",
+ "negatives": "authentic (verified pairs), v1.0.1 removals applied",
+ "dropped": {
+  "forged": 31,
+  "authentic": 18
+ },
+ "missing_from_csv": 0,
+ "detection_score (det)": {
+  "all": {
+   "n_forged": 781,
+   "n_authentic": 623,
+   "auc": 0.6935155365286716,
+   "ap": 0.6768943306209455,
+   "pixel_f1": 0.4139044398096923,
+   "pixel_iou": 0.33415802995814087
+  },
+  "cord": {
+   "n_forged": 200,
+   "n_authentic": 197,
+   "auc": 0.5012690355329948,
+   "ap": 0.5047843726318325,
+   "pixel_f1": 0.04981901048109902,
+   "pixel_iou": 0.027720679716417115
+  },
+  "xfund": {
+   "n_forged": 84,
+   "n_authentic": 84,
+   "auc": 0.6844529478458051,
+   "ap": 0.6949299491471954,
+   "pixel_f1": 0.04639665217803931,
+   "pixel_iou": 0.024290850047976303
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.8150324775750077,
+   "ap": 0.8849092856799811,
+   "pixel_f1": 0.5994699781412429,
+   "pixel_iou": 0.49159986675218226
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.8784244772473626,
+   "ap": 0.9034406562221375,
+   "pixel_f1": 0.6333802369459673,
+   "pixel_iou": 0.5184274415278036
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.5222733196331011,
+   "ap": 0.5107713086347674,
+   "pixel_f1": 0.04880676365906727,
+   "pixel_iou": 0.026706223053920532
+  },
+  "unknown_source": 0
+ },
+ "map_topk": {
+  "n_forged": 781,
+  "n_authentic": 623,
+  "auc": 0.6419024874476686,
+  "ap": 0.6094683537704378,
+  "pixel_f1": 0.4139044398096923,
+  "pixel_iou": 0.33415802995814087
+ },
+ "not_tiled (det)": {
+  "n_forged": 548,
+  "n_authentic": 483,
+  "auc": 0.6887231566698403,
+  "ap": 0.6398268799952722,
+  "pixel_f1": 0.4494122163797276,
+  "pixel_iou": 0.3632922228300942
+ }
+}

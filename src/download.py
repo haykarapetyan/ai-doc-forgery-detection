@@ -7,6 +7,8 @@ Usage:
     python src/download.py                # both versions -> data/raw/
     python src/download.py --only v2      # only one version
     python src/download.py --out /workspace/data/raw
+    python src/download.py --only v1 --revision b8db5654e9be43b0afcc45f8d570daf8bef96d41
+                                          # pin a dataset release (v1.0.0 here)
 
 Downloads are resumable: re-running the script skips files that are already
 complete, so it is safe to restart after a dropped connection.
@@ -41,14 +43,16 @@ def summarize(root: Path) -> None:
     print("  extensions: " + ", ".join(f"{e}={n}" for e, n in by_ext.most_common()))
 
 
-def download(name: str, repo_id: str, out_dir: Path, token: str, workers: int) -> bool:
-    target = out_dir / f"aiforge_{name}"
-    print(f"[{name}] {repo_id} -> {target}")
+def download(name: str, repo_id: str, out_dir: Path, token: str, workers: int, revision: str | None = None,
+             target: Path | None = None) -> bool:
+    target = target or out_dir / f"aiforge_{name}"
+    print(f"[{name}] {repo_id}@{revision or 'main'} -> {target}")
     try:
         snapshot_download(
             repo_id=repo_id,
             repo_type="dataset",
             local_dir=target,
+            revision=revision,
             token=token,
             max_workers=workers,
         )
@@ -71,6 +75,8 @@ def main() -> int:
     parser.add_argument("--only", choices=sorted(DATASETS), help="download only one version")
     parser.add_argument("--out", type=Path, default=Path("data/raw"), help="output directory")
     parser.add_argument("--workers", type=int, default=8, help="parallel download threads")
+    parser.add_argument("--revision", help="dataset commit/tag to pin (needs --only)")
+    parser.add_argument("--target", type=Path, help="exact folder for --only (default: <out>/aiforge_<name>)")
     args = parser.parse_args()
 
     token = os.environ.get("HF_TOKEN")
@@ -79,8 +85,10 @@ def main() -> int:
         return 1
 
     args.out.mkdir(parents=True, exist_ok=True)
+    if (args.revision or args.target) and not args.only:
+        parser.error("--revision/--target need --only")
     names = [args.only] if args.only else list(DATASETS)
-    ok = [download(n, DATASETS[n], args.out, token, args.workers) for n in names]
+    ok = [download(n, DATASETS[n], args.out, token, args.workers, args.revision, args.target) for n in names]
     return 0 if all(ok) else 1
 
 

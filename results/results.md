@@ -8,17 +8,17 @@ All results go here immediately, including negative ones. Each entry: date, conf
 |---|---|---|---|---|---|
 | TruFor zero-shot (paper¹) | 0.751 | 0.358 | 0.599² | — | — |
 | DocTamper zero-shot (paper¹) | 0.563 | 0.020 | 0.585² | — | — |
-| TruFor zero-shot (reproduced³) | 0.694 | 0.343 | 0.624 | 0.224 | — |
+| TruFor zero-shot (reproduced³) | 0.694 | 0.334 | 0.624 | 0.224 | — |
 | TruFor fine-tuned on v1 | | | | | |
 | SegFormer-B2 | | | | | |
 | SegFormer-B2 + SRM | | | | | |
 
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
 ² The v2 paper number uses all 3066 forged + 3066 authentic (train+test), not the test split.
-³ Our test splits with verified-pair negatives (v1: 812 + 641, v2: 613 + 613), not the paper's sets. Images above 1.7 MP are tiled (see the 2026-11-30 entry). Image AUC from TruFor's detection score; IoU at threshold 0.5, mean over forged images.
+³ Our test splits with verified-pair negatives (v1: 781 + 623 after the v1.0.1 removals, v2: 613 + 613), not the paper's sets. Before the removals v1 IoU was 0.343 (812 + 641). Images above 1.7 MP are tiled (see the 2026-11-30 entry). Image AUC from TruFor's detection score; IoU at threshold 0.5, mean over forged images.
 
-Evaluation sets for trained models (`data/splits.json`, key `authentic`; updated 2026-11-29, see the log):
-- **v1 test**: 812 official test forgeries vs 641 verified paired authentics. `authentic_official` (812) is for zero-shot comparison only.
+Evaluation sets for trained models (`data/splits.json`, key `authentic`; updated 2026-11-29 and 2026-12-03, see the log):
+- **v1 test**: 781 official test forgeries vs 623 verified paired authentics (812 / 641 before the v1.0.1 removals). `authentic_official` (812) is for zero-shot comparison only.
 - **v2 test**: 613 official test forgeries vs their 613 real v2 authentics.
 - **v2 all (paper protocol)**: `v2_all_zero_shot` = 3066 + 3066, for zero-shot baselines only (its train part shares documents with our train).
 
@@ -231,3 +231,46 @@ By source (AUC from det; IoU averaged over forged images):
 10. Run TruFor on `v2_all_zero_shot` (3066 + 3066) and on v1 with `authentic_official`, to compare directly with the paper's protocol. That takes ~5 h on the laptop or ~1 h on a rented GPU.
 11. Image score for tiled images: the max over tiles is biased by the tile count. Alternatives: the detection score of a downscaled whole image, or a top-k over the stitched map (`auc_map_topk` is already reported but comes out lower).
 12. The TruFor 2× JPEG column is empty. It will be filled together with our model's degradation curve.
+
+### 2026-12-03 — AIForge-Doc v1.0.1 released; we stay on v1.0.0 and take only its removal list
+
+Machine: RunPod, RTX 4090 24 GB, torch 2.8.0+cu129, transformers 5.25.1.
+
+**What happened.** On 2026-12-01 the authors released v1 **1.0.1** after an external integrity audit (`CHANGELOG.md`). In 1.0.1 every authentic file is renamed to `<new_id>.png` and paired with its own forgery. 91 v1.0.0 entries are removed and listed in `removed_in_v1.0.1.csv`. The HF hub `main` now serves 1.0.1 (3189 + 781 forgeries), so a fresh download no longer matches `data/splits.json` and `data/pairs.csv`.
+
+**Decision.** Keep v1.0.0, pinned to HF revision `b8db5654e9be43b0afcc45f8d570daf8bef96d41` (`python src/download.py --only v1 --revision b8db5654… --target data/raw/aiforge_v1`). Splits, verified pairs and the TruFor baseline stay comparable. 1.0.1 is kept for reference in `data/raw/aiforge_v1.0.1/`.
+
+**What we take from 1.0.1: only the removal list** (`src/apply_v1_errata.py`, recorded in `splits.json["v1_errata"]`). The splits are not rebuilt.
+- A removed forgery leaves every split.
+- Its verified negative leaves `authentic`, unless it is also the negative of a forgery that stays.
+- Unverified and official lists are unchanged (zero-shot and ablation only).
+
+| split | forged | `authentic` | removed forgeries by reason |
+|---|---|---|---|
+| train | 2407 → **2365** | 2089 → **2060** | original not recoverable 16, no-op 13, original differs outside the edit 9, duplicate file 4 |
+| val | 262 → **255** | 227 → **224** | not recoverable 3, no-op 2, differs 1, duplicate 1 |
+| test_v1 | 812 → **781** | 641 → **623** | **same receipt as a training page 12**, differs 10, not recoverable 5, duplicate 3, no-op 1 |
+| test_v2 | 613 | 613 | — (v2 unchanged) |
+
+11 removed entries were not in any of our splits. Our document split had already dropped them.
+
+- **Our document matching missed 12 SROIE test receipts** that are duplicate scans of training pages under another file name. Open question 4 above warned about exactly this. They are now out of test_v1. v2 test has no such entries.
+- 18 no-op forgeries (pixels identical to the original, label "forged") were in our train/val/test. They are gone now.
+
+**TruFor zero-shot, recomputed** from the saved per-image scores (`src/recompute_trufor.py` → `results/trufor_zero_shot_{test_v1,test_v2}_v1errata.json`, no re-run). Sources now come from `metadata.jsonl` plus `pairs.csv`, so all images get one (25 v1 images were missing before).
+
+| source | v1 AUC | v1 IoU | v2 AUC | v2 IoU |
+|---|---|---|---|---|
+| **all** | **0.694** (was 0.694) | **0.334** (was 0.343) | 0.624 | 0.224 |
+| CORD | 0.501 | 0.028 | 0.494 | 0.019 |
+| XFUND | 0.684 | 0.024 | 0.608 | 0.023 |
+| SROIE | 0.815 | 0.492 | 0.602 | 0.375 |
+| WildReceipt | 0.878 | 0.518 | 0.806 | 0.401 |
+| CORD + XFUND (PNG) | 0.522 | 0.027 | 0.508 | 0.020 |
+
+The removals barely move TruFor (v1 IoU −0.009). The conclusions of 2026-11-30 stand.
+
+**Path check after the pinned download:** all paths in `splits.json` exist (forged images, masks, every negative list). `pairs.csv` has 7127 rows; 528 are `kind = none` (no verified negative), as on 2026-11-29.
+
+**Eval speed-up** (`src/eval.py`). Image decoding moved to DataLoader workers; normalisation, window stitching and pixel metrics moved to the GPU. Outputs match the old code to ~1e-6. Val pass (489 images): 488 s → 98 s. JPEG re-compression now uses a per-image RNG seeded by path, so its qualities no longer depend on order (no JPEG results existed yet).
+

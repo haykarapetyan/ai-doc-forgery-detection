@@ -6,8 +6,9 @@ Pixel metrics are computed per forged image at threshold 0.5 and averaged
 image-level metrics.
 
 Usage:
-    python src/eval.py --ckpt checkpoints/model.pt --split test_v2 --jpeg 0 1 2 3
-    python src/eval.py --ckpt ... --split test_v1 --negatives authentic_clean --limit 50
+    python src/eval.py --ckpt /workspace/checkpoints/segformer_b2/best.pt --no-noise --split test_v2 \\
+        --out results/segformer_b2_test_v2 --jpeg 0 1 2 3
+    python src/eval.py --ckpt ... --split test_v1 --limit 50     # quick debug subset
 """
 
 import argparse
@@ -16,34 +17,47 @@ import random
 import time
 
 import numpy as np
+import pandas as pd
 import torch
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-from dataset import jpeg_chain, load_split, read_mask, read_rgb, sliding_windows, to_tensor
+import by_source
+from dataset import IMAGENET_MEAN, IMAGENET_STD, jpeg_chain, load_split, read_mask, read_rgb, sliding_windows
 from model import ForgeryNet, image_score
 
 
 @torch.no_grad()
-def predict_full(model, img: np.ndarray, patch=512, stride=384, batch=4, device="cpu") -> np.ndarray:
-    """Probability map for a full-resolution image; overlapping windows are averaged."""
+def predict_map(model, img: np.ndarray, patch=512, stride=384, batch=4, device="cpu") -> torch.Tensor:
+    """Probability map (h, w) on `device` for a full-resolution image; overlapping windows are averaged.
+
+    Normalisation and stitching run on the device: for 10-35 MP scans the CPU version
+    (float32 copy of the whole page + per-window adds) was the bottleneck, not the model.
+    """
     h, w = img.shape[:2]
     ph, pw = max(patch, h), max(patch, w)
     if (ph, pw) != (h, w):  # pad small images with white, as in training
         canvas = np.full((ph, pw, 3), 255, np.uint8)
         canvas[:h, :w] = img
         img = canvas
-    x = to_tensor(img)
-    acc = torch.zeros(ph, pw)
-    cnt = torch.zeros(ph, pw)
+    mean = torch.tensor(IMAGENET_MEAN, device=device).view(3, 1, 1)
+    std = torch.tensor(IMAGENET_STD, device=device).view(3, 1, 1)
+    x = torch.from_numpy(np.ascontiguousarray(img)).to(device).permute(2, 0, 1)  # uint8 on device
+    acc = torch.zeros(ph, pw, device=device)
+    cnt = torch.zeros(ph, pw, device=device)
     coords = sliding_windows(ph, pw, patch, stride)
     for s in range(0, len(coords), batch):
         cs = coords[s:s + batch]
-        xb = torch.stack([x[:, y:y + patch, x0:x0 + patch] for y, x0 in cs]).to(device)
-        prob = torch.sigmoid(model(xb)).squeeze(1).float().cpu()
+        xb = torch.stack([x[:, y:y + patch, x0:x0 + patch] for y, x0 in cs]).float().div_(255).sub_(mean).div_(std)
+        prob = torch.sigmoid(model(xb).float()).squeeze(1)
         for (y, x0), p in zip(cs, prob):
             acc[y:y + patch, x0:x0 + patch] += p
             cnt[y:y + patch, x0:x0 + patch] += 1
-    return (acc / cnt)[:h, :w].numpy()
+    return (acc / cnt)[:h, :w]
+
+
+def predict_full(model, img: np.ndarray, patch=512, stride=384, batch=4, device="cpu") -> np.ndarray:
+    """Same as predict_map, returned as a numpy array on the CPU."""
+    return predict_map(model, img, patch, stride, batch, device).cpu().numpy()
 
 
 def pixel_f1_iou(pred: np.ndarray, gt: np.ndarray):
@@ -67,25 +81,54 @@ def summarize(labels, scores, f1s, ious):
     }
 
 
-def evaluate(model, items, n_jpeg=0, device="cpu", thr=0.5, seed=0, patch=512, stride=384):
-    """Run the model over (image, mask) items, optionally after n_jpeg recompressions."""
-    rng = random.Random(seed)  # same JPEG qualities for every model -> comparable curves
-    labels, scores, f1s, ious, per_image = [], [], [], [], []
-    for path, mpath in items:
+class _EvalImages(torch.utils.data.Dataset):
+    """Decodes images (and optional JPEG re-compression) in DataLoader workers."""
+
+    def __init__(self, items, n_jpeg, seed):
+        self.items, self.n_jpeg, self.seed = items, n_jpeg, seed
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, i):
+        path, mpath = self.items[i]
         img = read_rgb(path)
-        if n_jpeg:
-            img = jpeg_chain(img, n_jpeg, rng=rng)
-        prob = predict_full(model, img, patch, stride, device=device)
-        score = float(image_score(torch.from_numpy(prob)[None]))
+        if self.n_jpeg:
+            # per-image RNG: the same JPEG qualities for every model and any worker count
+            img = jpeg_chain(img, self.n_jpeg, rng=random.Random(f"{self.seed}:{path}"))
+        mask = read_mask(mpath, img.shape) if mpath is not None else None
+        return path, mpath, img, mask
+
+
+@torch.no_grad()
+def evaluate(model, items, n_jpeg=0, device="cpu", thr=0.5, seed=0, patch=512, stride=384, batch=4, workers=8):
+    """Run the model over (image, mask) items, optionally after n_jpeg recompressions."""
+    loader = torch.utils.data.DataLoader(_EvalImages(items, n_jpeg, seed), batch_size=None, shuffle=False,
+                                         num_workers=workers, prefetch_factor=2 if workers else None)
+    labels, scores, f1s, ious, per_image = [], [], [], [], []
+    for path, mpath, img, mask in loader:
+        img = img.numpy() if torch.is_tensor(img) else img
+        prob = predict_map(model, img, patch, stride, batch=batch, device=device)
+        score = float(image_score(prob[None]))
         labels.append(int(mpath is not None))
         scores.append(score)
         rec = {"path": path, "label": labels[-1], "score": score}
         if mpath is not None:
-            gt = read_mask(mpath, img.shape).astype(bool)
-            rec["f1"], rec["iou"] = pixel_f1_iou(prob > thr, gt)
+            gt = torch.as_tensor(np.asarray(mask), device=device).bool()
+            rec["f1"], rec["iou"] = pixel_f1_iou_t(prob > thr, gt)
             f1s.append(rec["f1"]); ious.append(rec["iou"])
         per_image.append(rec)
     return summarize(labels, scores, f1s, ious), per_image
+
+
+def pixel_f1_iou_t(pred: torch.Tensor, gt: torch.Tensor):
+    """pixel_f1_iou on (device) tensors."""
+    tp = (pred & gt).sum().item()
+    fp = (pred & ~gt).sum().item()
+    fn = (~pred & gt).sum().item()
+    f1 = 2 * tp / (2 * tp + fp + fn) if (tp + fp + fn) else 1.0
+    iou = tp / (tp + fp + fn) if (tp + fp + fn) else 1.0
+    return float(f1), float(iou)
 
 
 def load_model(ckpt: str | None, device: str, use_noise=True, pretrained=True):
@@ -100,11 +143,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt")
     ap.add_argument("--split", default="test_v2")
-    ap.add_argument("--negatives", default=None, help="authentic_clean | authentic_paired | authentic_official")
+    ap.add_argument("--negatives", default=None, help="override the verified negatives, e.g. authentic_official")
     ap.add_argument("--jpeg", type=int, nargs="+", default=[0])
     ap.add_argument("--limit", type=int, default=None, help="evaluate a random subset (debug)")
     ap.add_argument("--no-noise", action="store_true")
-    ap.add_argument("--out", default=None)
+    ap.add_argument("--batch", type=int, default=16, help="sliding windows per forward pass")
+    ap.add_argument("--out", default=None, help="prefix: writes <out>.json and <out>_jpeg<n>_per_image.csv")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -113,16 +157,21 @@ def main():
     if args.limit:
         items = random.Random(0).sample(items, min(args.limit, len(items)))
 
-    report = {"ckpt": args.ckpt, "split": args.split, "negatives": args.negatives, "results": {}}
+    report = {"ckpt": args.ckpt, "split": args.split, "negatives": args.negatives or "authentic (verified pairs)",
+              "results": {}}
     for n in args.jpeg:
         t = time.time()
-        summary, _ = evaluate(model, items, n_jpeg=n, device=device)
+        with torch.autocast("cuda", dtype=torch.float16, enabled=device == "cuda"):
+            summary, per_image = evaluate(model, items, n_jpeg=n, device=device, batch=args.batch)
         summary["seconds"] = round(time.time() - t, 1)
+        df = pd.DataFrame(per_image)
+        summary["by_source"] = by_source.table(df, "score")
         report["results"][f"jpeg{n}"] = summary
-        print(f"jpeg x{n}: {summary}")
+        print(f"jpeg x{n}: " + json.dumps(summary, indent=1))
+        if args.out:
+            df.to_csv(f"{args.out}_jpeg{n}_per_image.csv", index=False)
     if args.out:
-        json.dump(report, open(args.out, "w"), indent=1)
-
+        json.dump(report, open(f"{args.out}.json", "w"), indent=1)
 
 if __name__ == "__main__":
     main()
