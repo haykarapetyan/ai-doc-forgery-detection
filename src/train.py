@@ -113,8 +113,9 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.backends.cudnn.benchmark = True
 
-    train_items = load_split(dc["train_split"], dc["splits"])
-    val_items = load_split(dc["val_split"], dc["splits"])
+    # negatives: verified pairs ("authentic") unless the config names another key (ablation)
+    train_items = load_split(dc["train_split"], dc["splits"], authentic_key=dc.get("negatives"))
+    val_items = load_split(dc["val_split"], dc["splits"], authentic_key=dc.get("val_negatives"))
     n_f = sum(m is not None for _, m in train_items)
     log.info(f"config {args.config}: {json.dumps(cfg)}")
     log.info(f"train {len(train_items)} images ({n_f} forged / {len(train_items) - n_f} authentic), val {len(val_items)}")

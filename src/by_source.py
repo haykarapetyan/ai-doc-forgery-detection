@@ -36,6 +36,9 @@ def add_source(df: pd.DataFrame, pairs_csv: str = "data/pairs.csv") -> pd.DataFr
             src.setdefault(a, src[f])
     df = df.copy()
     df["source"] = df["path"].map(src)
+    # unverified v1 authentics are not in pairs.csv, but their file name starts with the source
+    prefix = df["path"].map(lambda p: Path(p).name.split("_")[0].lower())
+    df["source"] = df["source"].fillna(prefix.where(prefix.isin(SOURCES)))
     return df
 
 

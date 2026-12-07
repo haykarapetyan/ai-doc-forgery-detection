@@ -11,7 +11,9 @@ All results go here immediately, including negative ones. Each entry: date, conf
 | TruFor zero-shot (reproduced³) | 0.694 | 0.334 | 0.624 | 0.224 | — |
 | TruFor fine-tuned on v1 | | | | | |
 | SegFormer-B2 | 0.997 | 0.934 | 0.952 | 0.714 | 0.563 |
-| SegFormer-B2 + SRM | | | | | |
+| SegFormer-B2 + degradation aug | | | | | |
+| SegFormer-B2 + SRM + degradation aug | | | | | |
+| SegFormer-B2, unverified negatives (ablation) | | | | | |
 
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
 ² The v2 paper number uses all 3066 forged + 3066 authentic (train+test), not the test split.
@@ -332,3 +334,19 @@ JPEG passes use qualities drawn from 60–95 with a per-image seed, the same for
 - **The v1 numbers (0.997 / 0.934) are plausible for a seen generator with verified pairs.** The negatives differ from the forgeries only inside the field, so the task is purely local, and that trace is easy to see when the image is never re-compressed.
 - **Next:** the run with degradation augmentations (1–3 JPEG passes at q 60–95, downscale, blur; `data.degrade: true`) moves up in priority. It is the main candidate for fixing robustness, and the main-table column "after 2× JPEG" (now 0.563) is the number to watch. The SRM branch and the ablations come after that.
 - Open: the image score (top-0.1% mean) is low on small, correctly found fields (the XFUND example). Calibrate it, or compare it with the max, once the augmented model exists.
+
+
+### 2026-12-07 — Degradation augmentations, TruFor after JPEG, unverified-negatives ablation, SRM
+
+Machine: RunPod, RTX 4090 24 GB, torch 2.8.0+cu129 (new pod).
+
+**TruFor on this pod.** Code re-cloned at ae54475. The weights server (www.grip.unina.it) was unreachable from the pod, so the author uploaded `trufor.pth.tar` from the same `TruFor_weights.zip` (archive MD5 7bee48f3…) used on 2026-11-30; sha256 of the .pth.tar: `ac1d90e3…78c7844`, checkpoint epoch 81. Check against the saved per-image scores of 2026-11-30 on 7 test_v2 images (4 forged, 2 authentic, 1 tiled forged): |Δdet| ≤ 0.005, |ΔIoU| ≤ 0.004. The old run was on an RTX 4050 with torch 2.15.0+cu134, so small numeric differences are expected; the clean TruFor reference stays the 2026-11-30 run (no clean re-run on the 4090).
+
+The series runs in tmux (`scripts/run_series.sh`), steps one after another; each step writes its section below and is committed on its own:
+1. SegFormer-B2 + degradation augmentations (`configs/segformer_b2_aug.yaml`: as `segformer_b2.yaml`, but `data.degrade: true`): 1–3 JPEG passes at q 60–95 (p 0.7), downscale 0.5–0.99 + upscale (p 0.3), Gaussian blur σ 0.1–0.8 (p 0.2), applied on a 528² window, then a random 512² crop, so the JPEG grid is not aligned to the patch. Eval: test_v1 and test_v2, clean and after 1/2/3 JPEG.
+2. TruFor zero-shot on test_v2 after 1× and 2× JPEG, with the same per-image JPEG qualities as our models (`eval_trufor.py --jpeg n`).
+3. Ablation: SegFormer-B2 without augmentations, trained **and selected on val** with `authentic_unverified` negatives (v1 authentic files, other JPEG decode for SROIE/WildReceipt) instead of verified pairs (`configs/segformer_b2_unverified.yaml`). Evaluated with verified negatives and with unverified ones (`test_v1.authentic_official`, `test_v2.authentic_v1_proxy`). The 2026-12-04 model is evaluated on the same unverified negatives for comparison. Question: does the model learn the decoder shortcut (open question 8 of 2026-11-29)?
+4. SegFormer-B2 + SRM + degradation augmentations (`configs/segformer_b2_srm_aug.yaml`), only if steps 1–3 took less than 2.5 h.
+
+Code changes: `data.negatives` / `data.val_negatives` in the config (train.py); `eval_trufor.py --jpeg`; `update_results.py` writes every JPEG level and the log sections; `by_source.py` takes the source of an unverified authentic from its file name (they are not in `pairs.csv`).
+

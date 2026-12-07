@@ -1,0 +1,41 @@
+# Ablation: SegFormer-B2 (no SRM, no augmentations) trained with UNVERIFIED negatives (official originals,
+# other JPEG decode for SROIE/WildReceipt). Does the model learn the decoder shortcut? Otherwise = segformer_b2.yaml.
+name: segformer_b2_unverified
+seed: 42
+backbone: nvidia/mit-b2
+use_noise: false
+
+data:
+  splits: data/splits.json
+  train_split: train
+  negatives: authentic_unverified      # instead of the verified pairs
+  val_negatives: authentic_unverified  # model selection as if verified pairs did not exist
+  val_split: val
+  patch: 512                  # native resolution, never resized
+  p_forged_crop: 0.7          # forged patches centred near the mask with this probability
+  degrade: false              # messenger augmentations come later as a separate ablation
+  num_workers: 16
+
+train:
+  epochs: 10                  # one epoch = one patch per train image
+  batch_size: 16
+  lr: 6.0e-5                  # encoder (pretrained); decoder gets lr * head_lr_mult
+  head_lr_mult: 10
+  weight_decay: 0.01
+  warmup_steps: 200
+  grad_clip: 1.0
+  amp: fp16
+
+loss:
+  bce_weight: 1.0
+  dice_weight: 1.0
+
+val:
+  every: 1                    # epochs
+  stride: 384                 # sliding window, as in eval.py
+  batch: 16
+  select: auc+iou             # best checkpoint by val image AUC + pixel IoU
+
+out:
+  ckpt_dir: /workspace/checkpoints/segformer_b2_unverified
+  log_dir: /workspace/logs/segformer_b2_unverified

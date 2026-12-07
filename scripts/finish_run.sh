@@ -34,11 +34,11 @@ say "status=$STATUS name=$NAME"
 if [ "$STATUS" = fail ]; then
     F="results/${NAME}_failure_$(date '+%Y%m%d_%H%M').log"
     {
-        for f in "$LOG_DIR"/pipeline.out "$LOG_DIR"/pipeline.log "$LOG_DIR"/train.log "$LOG_DIR"/eval_test_v1.log "$LOG_DIR"/eval_test_v2.log; do
+        for f in "$LOG_DIR"/pipeline.out "$LOG_DIR"/pipeline.log $(ls -tr "$LOG_DIR"/*.log 2>/dev/null | grep -v -e '/pipeline.log$' -e '/finish.log$'); do
             [ -f "$f" ] && { echo "===== $f (last 150 lines)"; tail -n 150 "$f"; echo; }
         done
     } > "$F"
-    git add "$F"
+    git add -f "$F"   # *.log is gitignored
     git commit -q -m "$NAME: pipeline failed, error log" -m "Tail of the run's logs in $F." && say "committed $F"
 fi
 push_and_verify

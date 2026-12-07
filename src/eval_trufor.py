@@ -21,10 +21,12 @@ top-k mean of its map, as for our model); pixel F1/IoU at 0.5 per forged image
 
     python src/eval_trufor.py --split test_v2
     python src/eval_trufor.py --split test_v1 --limit 20
+    python src/eval_trufor.py --split test_v2 --jpeg 2      # after 2 JPEG passes, as eval.py --jpeg 2
 """
 
 import argparse
 import json
+import random
 import sys
 import time
 from pathlib import Path
@@ -35,7 +37,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).parent))
-from dataset import load_split, read_mask, read_rgb, sliding_windows  # noqa: E402
+import by_source  # noqa: E402
+from dataset import jpeg_chain, load_split, read_mask, read_rgb, sliding_windows  # noqa: E402
 from eval import pixel_f1_iou, summarize  # noqa: E402
 from model import image_score  # noqa: E402
 
@@ -102,6 +105,8 @@ def main():
     ap.add_argument("--tile", type=int, default=1536)
     ap.add_argument("--overlap", type=int, default=256)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--jpeg", type=int, default=0, help="JPEG re-compressions before inference (q 60-95)")
+    ap.add_argument("--jpeg-seed", type=int, default=0, help="same per-image seed as eval.py, so qualities match")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -114,6 +119,9 @@ def main():
     rows, t0 = [], time.time()
     for k, (path, mpath) in enumerate(items):
         img = read_rgb(path)
+        if args.jpeg:
+            # identical to eval.py: per-image RNG seeded by "<seed>:<path>"
+            img = jpeg_chain(img, args.jpeg, rng=random.Random(f"{args.jpeg_seed}:{path}"))
         m, det, n_tiles = predict(model, img, device, args.max_mp, args.tile, args.overlap)
         row = {"path": path, "label": int(mpath is not None), "det": det, "n_tiles": n_tiles,
                "map_topk": float(image_score(torch.from_numpy(m)[None])), "mp": img.shape[0] * img.shape[1] / 1e6}
@@ -138,14 +146,16 @@ def main():
 
     report = {
         "split": args.split, "negatives": args.negatives or "authentic (verified pairs)",
-        "max_mp": args.max_mp, "tile": args.tile, "overlap": args.overlap, "device": device,
+        "jpeg": args.jpeg, "jpeg_seed": args.jpeg_seed, "max_mp": args.max_mp, "tile": args.tile, "overlap": args.overlap, "device": device,
         "torch": torch.__version__, "seconds": round(time.time() - t0, 1),
         "all": block(df),
+        "by_source (det)": by_source.table(df, "det"),
         "not_tiled": block(df[df.n_tiles == 0]),
         "n_tiled": {"forged": int((fo.n_tiles > 0).sum()), "authentic": int(((df.label == 0) & (df.n_tiles > 0)).sum())},
     }
     print(json.dumps(report, indent=1))
-    out = Path(args.out or f"results/trufor_zero_shot_{args.split}{'_' + args.negatives if args.negatives else ''}")
+    out = Path(args.out or f"results/trufor_zero_shot_{args.split}{'_' + args.negatives if args.negatives else ''}"
+               f"{f'_jpeg{args.jpeg}' if args.jpeg else ''}")
     out.parent.mkdir(exist_ok=True)
     json.dump(report, open(f"{out}.json", "w"), indent=1)
     df.to_csv(f"{out}_per_image.csv", index=False)
