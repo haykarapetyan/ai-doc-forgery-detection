@@ -350,3 +350,21 @@ The series runs in tmux (`scripts/run_series.sh`), steps one after another; each
 
 Code changes: `data.negatives` / `data.val_negatives` in the config (train.py); `eval_trufor.py --jpeg`; `update_results.py` writes every JPEG level and the log sections; `by_source.py` takes the source of an unverified authentic from its file name (they are not in `pairs.csv`).
 
+
+#### Run 1 of the series: failed in step 1 (epoch 7 of 10), not a model problem
+
+- 18:01–18:17. Training ran normally: 0.10 s/step, 9.2 GB. The augmentations do not slow the loader.
+- Val on clean images, epochs 0–6:
+
+| epoch | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| train loss | 0.893 | 0.350 | 0.238 | 0.225 | 0.206 | 0.184 | 0.162 |
+| val AUC | 0.950 | 0.969 | 0.977 | 0.966 | 0.978 | 0.980 | 0.981 |
+| val IoU | 0.520 | 0.693 | 0.792 | 0.770 | 0.827 | 0.844 | 0.857 |
+
+  Without augmentations (2026-12-04), epoch 6 was at val AUC 0.998 / IoU 0.94. So the augmented model costs some clean accuracy, as expected; the JPEG test decides whether it pays off.
+- **Cause of the crash:** at the end of epoch 7, transformers (through the installed `kernels` package) tried to load the hub kernel `kernels-community/activation` from the HF Hub. The Hub answered 429 Too Many Requests, the publisher trust check failed, and a `ValueError` killed `train.py`. The model code was fine: a network dependency at run time.
+- **Fix** (committed with this note): `export USE_HUB_KERNELS=NO` in `scripts/run_series.sh`. The plain PyTorch layers are used, as in the 2026-12-04 run.
+- `RESUME=<config name>` continues a step from its `last.pt`.
+- State on `/workspace`: `checkpoints/segformer_b2_aug/last.pt` = epoch 6 and `best.pt` = epoch 6. Next run: `RESUME=segformer_b2_aug bash scripts/run_series.sh`. It continues from epoch 7 and then runs steps 2–4 as planned.
+- The pod was stopped by the pipeline, as the series rule says for any error. Log tail: `results/series_20261207_failure_*.log`.

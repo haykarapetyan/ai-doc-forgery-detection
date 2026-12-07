@@ -11,11 +11,15 @@
 # results.md by hand while the pod is still up.
 #
 #   bash scripts/run_series.sh 2>&1 | tee -a /workspace/logs/series_20261207/pipeline.out
+#   RESUME=segformer_b2_aug bash scripts/run_series.sh ...   # continue step 1 from its last.pt
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
 source /workspace/venv/bin/activate
+# transformers otherwise fetches "hub kernels" (kernels-community/activation) from the HF Hub at run time;
+# a 429 from the Hub killed the first run of this series. The plain PyTorch layers are used instead.
+export USE_HUB_KERNELS=NO
 NAME=series_20261207
 LOG_DIR=/workspace/logs/$NAME
 LOCK=/workspace/.git_results.lock     # results.md edits + git: also taken when editing by hand
@@ -54,9 +58,14 @@ commit() {
 train() {  # train <config>
     local cfg=$1 ck
     ck=$(python -c "import yaml,sys; print(yaml.safe_load(open(sys.argv[1]))['out']['ckpt_dir'])" "$cfg")
-    if [ -e "$ck/last.pt" ]; then step "ERROR: $ck/last.pt exists; move the old run away"; return 1; fi
-    step "train $cfg"
-    python src/train.py --config "$cfg" > "$LOG_DIR/$(basename "$cfg" .yaml)_train.log" 2>&1
+    local flags=()
+    if [ -e "$ck/last.pt" ]; then
+        # RESUME=<config name> continues that run from last.pt (after a crash); any other run must start fresh
+        if [ "${RESUME:-}" = "$(basename "$cfg" .yaml)" ]; then flags=(--resume)
+        else step "ERROR: $ck/last.pt exists; set RESUME=$(basename "$cfg" .yaml) or move the old run away"; return 1; fi
+    fi
+    step "train $cfg ${flags[*]:-}"
+    python src/train.py --config "$cfg" "${flags[@]}" >> "$LOG_DIR/$(basename "$cfg" .yaml)_train.log" 2>&1
 }
 
 evalm() {  # evalm <name> <split> <out suffix> [eval.py flags]
