@@ -8,7 +8,7 @@ All results go here immediately, including negative ones. Each entry: date, conf
 |---|---|---|---|---|---|
 | TruFor zero-shot (paper¹) | 0.751 | 0.358 | 0.599² | — | — |
 | DocTamper zero-shot (paper¹) | 0.563 | 0.020 | 0.585² | — | — |
-| TruFor zero-shot (reproduced³) | 0.694 | 0.334 | 0.624 | 0.224 | — |
+| TruFor zero-shot (reproduced³) | 0.694 | 0.334 | 0.624 | 0.224 | 0.509 |
 | TruFor fine-tuned on v1 | | | | | |
 | SegFormer-B2 | 0.997 | 0.934 | 0.952 | 0.714 | 0.563 |
 | SegFormer-B2 + degradation aug | 0.985 | 0.846 | 0.813 | 0.417 | 0.698 |
@@ -394,3 +394,23 @@ By source (AUC / IoU):
 | SROIE (JPEG) | 0.995 / 0.917 | 0.988 / 0.868 | 0.990 / 0.850 | 0.990 / 0.848 | 0.871 / 0.484 | 0.765 / 0.350 | 0.743 / 0.314 | 0.764 / 0.302 |
 | WildReceipt (JPEG) | 0.995 / 0.864 | 0.992 / 0.810 | 0.991 / 0.796 | 0.992 / 0.788 | 0.667 / 0.140 | 0.600 / 0.079 | 0.609 / 0.072 | 0.592 / 0.072 |
 | CORD + XFUND | 0.969 / 0.784 | 0.930 / 0.668 | 0.915 / 0.648 | 0.912 / 0.638 | 0.944 / 0.665 | 0.819 / 0.362 | 0.787 / 0.321 | 0.785 / 0.306 |
+
+#### 2. TruFor zero-shot after JPEG re-compression
+
+TruFor zero-shot (official weights, same tiling as on 2026-11-30), test_v2 with verified negatives, re-compressed with the same per-image JPEG qualities as our models (`eval_trufor.py --jpeg n`, seed 0). AUC from TruFor's detection score, IoU at 0.5. Clean row = the 2026-12-03 numbers. 1×: 12 min, tiled 123 + 123; 2×: 12 min, tiled 123 + 123.
+
+| set | images | AUC | AP | pixel F1 | pixel IoU |
+|---|---|---|---|---|---|
+| test_v2 clean | 613 + 613 | 0.624 | 0.563 | 0.295 | 0.224 |
+| test_v2 1× JPEG | 613 + 613 | 0.523 | 0.509 | 0.064 | 0.045 |
+| test_v2 2× JPEG | 613 + 613 | 0.509 | 0.507 | 0.030 | 0.019 |
+
+By source (AUC / IoU):
+
+| source | test_v2 clean | test_v2 1× JPEG | test_v2 2× JPEG |
+|---|---|---|---|
+| CORD (PNG) | 0.494 / 0.019 | 0.505 / 0.005 | 0.506 / 0.004 |
+| XFUND (PNG) | 0.608 / 0.023 | 0.513 / 0.003 | 0.505 / 0.002 |
+| SROIE (JPEG) | 0.602 / 0.375 | 0.503 / 0.072 | 0.503 / 0.036 |
+| WildReceipt (JPEG) | 0.806 / 0.401 | 0.562 / 0.081 | 0.527 / 0.032 |
+| CORD + XFUND | 0.508 / 0.020 | 0.504 / 0.004 | 0.502 / 0.003 |

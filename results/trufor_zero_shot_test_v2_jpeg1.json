@@ -1,0 +1,89 @@
+{
+ "split": "test_v2",
+ "negatives": "authentic (verified pairs)",
+ "jpeg": 1,
+ "jpeg_seed": 0,
+ "max_mp": 2.5,
+ "tile": 1536,
+ "overlap": 256,
+ "device": "cuda",
+ "torch": "2.8.0+cu129",
+ "seconds": 696.9,
+ "all": {
+  "n_forged": 613,
+  "n_authentic": 613,
+  "auc": 0.5233813859046382,
+  "ap": 0.5089519740330499,
+  "pixel_f1": 0.06423137962107783,
+  "pixel_iou": 0.04503270446426837,
+  "auc_map_topk": 0.5296205913739558,
+  "pixel_f1_trufor_protocol": 0.07854472591034103,
+  "pixel_iou_trufor_protocol": 0.05231917056298982
+ },
+ "by_source (det)": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.5233813859046382,
+   "ap": 0.5089519740330499,
+   "pixel_f1": 0.06423137962107783,
+   "pixel_iou": 0.04503270446426837
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.5051019093509238,
+   "ap": 0.49411981775704317,
+   "pixel_f1": 0.010090104363511038,
+   "pixel_iou": 0.005278270681569733
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.5129917259399042,
+   "ap": 0.5229522713039758,
+   "pixel_f1": 0.005017026015897602,
+   "pixel_iou": 0.002567508276722976
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.5025252525252525,
+   "ap": 0.49963263102933614,
+   "pixel_f1": 0.10301409510515003,
+   "pixel_iou": 0.07177902226223005
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.5621344106383874,
+   "ap": 0.5646071671160684,
+   "pixel_f1": 0.1129990326286503,
+   "pixel_iou": 0.08095396949832238
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.5041135204081633,
+   "ap": 0.49659590934004594,
+   "pixel_f1": 0.008586298996182767,
+   "pixel_iou": 0.00447472325441873
+  },
+  "unknown_source": 0
+ },
+ "not_tiled": {
+  "n_forged": 490,
+  "n_authentic": 490,
+  "auc": 0.5277759266972095,
+  "ap": 0.5153392485016629,
+  "pixel_f1": 0.07564856087328255,
+  "pixel_iou": 0.05365729497009376,
+  "auc_map_topk": 0.5329321116201582,
+  "pixel_f1_trufor_protocol": 0.0931083207135362,
+  "pixel_iou_trufor_protocol": 0.06254880673594174
+ },
+ "n_tiled": {
+  "forged": 123,
+  "authentic": 123
+ }
+}
