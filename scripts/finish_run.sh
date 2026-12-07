@@ -63,6 +63,13 @@ stop_pod() {
     rm -f "$tmp"; return 1
 }
 
+# $LOG_DIR/keep_pod: a follow-up job (scripts/run_srm.sh) still needs the GPU; it removes the file and
+# calls this script itself when it is done. Checked here, at call time, so it also holds for a series
+# that was started before this file existed.
+if [ -e "$LOG_DIR/keep_pod" ]; then
+    say "keep_pod set: pod left running for the follow-up job"; exit 0
+fi
+
 if [ "${STOP_POD:-1}" = 1 ]; then
     if [ -z "${RUNPOD_POD_ID:-}" ]; then
         say "ERROR: RUNPOD_POD_ID is not set; pod NOT stopped"; exit 1
