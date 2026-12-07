@@ -1,0 +1,1336 @@
+===== /workspace/logs/series_20261207/pipeline.out (last 150 lines)
+2026-12-07 18:01:40 [pipeline] start, MAX_H_FOR_SRM=2.5
+2026-12-07 18:01:40 [pipeline] train configs/segformer_b2_aug.yaml
+2026-12-07 18:17:32 [pipeline] ERROR: step failed (exit 1)
+2026-12-07 18:17:32 [pipeline] waiting up to 600 s for /workspace/logs/series_20261207/notes_done
+2026-12-07 18:19:22 [finish] status=fail name=series_20261207
+2026-12-07 18:19:24 [finish] committed results/series_20261207_failure_20261207_1819.log
+2026-12-07 18:19:29 [finish] push verified: origin is at 5fc503c
+2026-12-07 18:19:29 [finish] stopping pod pb1aobh7pcsv36 via API v2
+2026-12-07 18:19:30 [finish] stop: HTTP 200, "status":"EXITED"
+2026-12-07 18:19:30 [finish] stop accepted
+===== run 2 2026-12-07 18:38:03
+2026-12-07 18:38:03 [pipeline] start, MAX_H_FOR_SRM=2.5
+2026-12-07 18:38:03 [pipeline] train configs/segformer_b2_aug.yaml --resume
+2026-12-07 18:43:45 [pipeline] eval segformer_b2_aug test_v1 --no-noise --jpeg 0 1 2 3
+2026-12-07 18:50:17 [pipeline] eval segformer_b2_aug test_v2 --no-noise --jpeg 0 1 2 3
+2026-12-07 18:55:35 [pipeline] pushed
+2026-12-07 18:55:35 [pipeline] step 1 done (0.29 h)
+2026-12-07 18:55:35 [pipeline] TruFor test_v2 jpeg 1
+2026-12-07 19:09:20 [pipeline] TruFor test_v2 jpeg 2
+2026-12-07 22:00:35 [pipeline] push failed (try 1), retrying in 20 s
+2026-12-07 22:00:56 [pipeline] push failed (try 2), retrying in 20 s
+2026-12-07 22:01:17 [pipeline] push failed (try 3), retrying in 20 s
+2026-12-07 22:01:38 [pipeline] push failed (try 4), retrying in 20 s
+2026-12-07 22:01:58 [pipeline] push failed (try 5), retrying in 20 s
+2026-12-07 22:02:18 [pipeline] ERROR: push failed
+2026-12-07 22:02:18 [pipeline] ERROR: step failed (exit 1)
+2026-12-07 22:02:18 [pipeline] waiting up to 600 s for /workspace/logs/series_20261207/notes_done
+2026-12-07 22:12:19 [finish] status=fail name=series_20261207
+2026-12-07 22:12:20 [finish] committed results/series_20261207_failure_20261207_2212.log
+2026-12-07 22:12:21 [finish] push not verified (try 1), retrying in 20 s
+2026-12-07 22:12:43 [finish] push not verified (try 2), retrying in 20 s
+2026-12-07 22:13:04 [finish] push not verified (try 3), retrying in 20 s
+2026-12-07 22:13:25 [finish] push not verified (try 4), retrying in 20 s
+2026-12-07 22:13:46 [finish] push not verified (try 5), retrying in 20 s
+2026-12-07 22:14:06 [finish] ERROR: push could not be verified; results stay on the /workspace volume
+2026-12-07 22:14:07 [finish] keep_pod set: pod left running for the follow-up job
+
+===== /workspace/logs/series_20261207/pipeline.log (last 150 lines)
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/haykarapetyan/ai-doc-forgery-detection.git/'
+2026-12-07 22:01:58 [pipeline] push failed (try 5), retrying in 20 s
+2026-12-07 22:02:18 [pipeline] ERROR: push failed
+2026-12-07 22:02:18 [pipeline] ERROR: step failed (exit 1)
+2026-12-07 22:02:18 [pipeline] waiting up to 600 s for /workspace/logs/series_20261207/notes_done
+2026-12-07 22:14:16 [srm] series exited without step 4: [pipeline] waiting up to 600 s for /workspace/logs/series_20261207/notes_done
+2026-12-07 22:14:16 [srm] train configs/segformer_b2_srm_aug.yaml 
+2026-12-07 22:27:04 [srm] eval segformer_b2_srm_aug test_v1 --jpeg 0 1 2 3
+2026-12-07 22:32:48 [srm] eval segformer_b2_srm_aug test_v2 --jpeg 0 1 2 3
+# SegFormer-B2 + SRM + degradation aug — test results
+
+Config `configs/segformer_b2_srm_aug.yaml`: backbone nvidia/mit-b2, SRM branch on, degradation augmentations on, train negatives `authentic` (verified pairs), val negatives `authentic`. 10 epochs, seed 42. Best checkpoint by val auc+iou = epoch 9 (val AUC 0.986, IoU 0.861). Test negatives: verified pairs (`authentic`) unless the set name says otherwise. JPEG passes: q 60–95 with a per-image seed, the same for every model.
+
+| set | images | AUC | AP | pixel F1 | pixel IoU |
+|---|---|---|---|---|---|
+| test_v1 clean | 781 + 623 | 0.986 | 0.990 | 0.909 | 0.862 |
+| test_v1 1× JPEG | 781 + 623 | 0.968 | 0.980 | 0.845 | 0.787 |
+| test_v1 2× JPEG | 781 + 623 | 0.963 | 0.977 | 0.831 | 0.771 |
+| test_v1 3× JPEG | 781 + 623 | 0.961 | 0.976 | 0.824 | 0.763 |
+| test_v2 clean | 613 + 613 | 0.795 | 0.843 | 0.513 | 0.464 |
+| test_v2 1× JPEG | 613 + 613 | 0.708 | 0.756 | 0.319 | 0.281 |
+| test_v2 2× JPEG | 613 + 613 | 0.692 | 0.740 | 0.294 | 0.258 |
+| test_v2 3× JPEG | 613 + 613 | 0.693 | 0.738 | 0.287 | 0.249 |
+
+By source (AUC / IoU):
+
+| source | test_v1 clean | test_v1 1× JPEG | test_v1 2× JPEG | test_v1 3× JPEG | test_v2 clean | test_v2 1× JPEG | test_v2 2× JPEG | test_v2 3× JPEG |
+|---|---|---|---|---|---|---|---|---|
+| CORD (PNG) | 0.988 / 0.849 | 0.957 / 0.739 | 0.945 / 0.723 | 0.939 / 0.709 | 0.980 / 0.797 | 0.846 / 0.452 | 0.826 / 0.423 | 0.818 / 0.399 |
+| XFUND (PNG) | 0.854 / 0.702 | 0.784 / 0.570 | 0.763 / 0.540 | 0.756 / 0.527 | 0.816 / 0.590 | 0.733 / 0.439 | 0.726 / 0.392 | 0.723 / 0.390 |
+| SROIE (JPEG) | 0.998 / 0.931 | 0.990 / 0.878 | 0.990 / 0.868 | 0.989 / 0.864 | 0.856 / 0.552 | 0.788 / 0.356 | 0.750 / 0.321 | 0.770 / 0.312 |
+| WildReceipt (JPEG) | 0.995 / 0.876 | 0.989 / 0.825 | 0.987 / 0.812 | 0.987 / 0.806 | 0.649 / 0.156 | 0.600 / 0.087 | 0.595 / 0.078 | 0.600 / 0.080 |
+| CORD + XFUND | 0.968 / 0.806 | 0.928 / 0.689 | 0.914 / 0.669 | 0.908 / 0.655 | 0.953 / 0.736 | 0.821 / 0.449 | 0.802 / 0.413 | 0.796 / 0.396 |
+
+Training (val = full images, sliding window):
+
+| epoch | train loss | val AUC | val AP | val IoU | best |
+|---|---|---|---|---|---|
+| 0 | 0.8962 | 0.959 | 0.973 | 0.589 | ✓ |
+| 1 | 0.3271 | 0.966 | 0.979 | 0.709 | ✓ |
+| 2 | 0.2372 | 0.969 | 0.982 | 0.802 | ✓ |
+| 3 | 0.2164 | 0.973 | 0.982 | 0.785 |  |
+| 4 | 0.1918 | 0.978 | 0.987 | 0.849 | ✓ |
+| 5 | 0.1782 | 0.979 | 0.987 | 0.853 | ✓ |
+| 6 | 0.1562 | 0.984 | 0.989 | 0.853 | ✓ |
+| 7 | 0.1404 | 0.983 | 0.988 | 0.852 |  |
+| 8 | 0.1351 | 0.987 | 0.990 | 0.860 | ✓ |
+| 9 | 0.1411 | 0.986 | 0.990 | 0.861 | ✓ |
+main table: | SegFormer-B2 + SRM + degradation aug | 0.986 | 0.862 | 0.795 | 0.464 | 0.692 |
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/haykarapetyan/ai-doc-forgery-detection.git/'
+2026-12-07 22:37:17 [srm] push failed (try 1), retrying in 20 s
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/haykarapetyan/ai-doc-forgery-detection.git/'
+2026-12-07 22:37:37 [srm] push failed (try 2), retrying in 20 s
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/haykarapetyan/ai-doc-forgery-detection.git/'
+2026-12-07 22:37:58 [srm] push failed (try 3), retrying in 20 s
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/haykarapetyan/ai-doc-forgery-detection.git/'
+2026-12-07 22:38:19 [srm] push failed (try 4), retrying in 20 s
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+Missing or invalid credentials.
+Error: connect ECONNREFUSED /tmp/vscode-git-f88f24d5da.sock
+    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:2083:16) {
+  errno: -111,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '/tmp/vscode-git-f88f24d5da.sock'
+}
+remote: Repository not found.
+fatal: Authentication failed for 'https://github.com/haykarapetyan/ai-doc-forgery-detection.git/'
+2026-12-07 22:38:40 [srm] ERROR: push failed
+2026-12-07 22:38:40 [srm] ERROR: SRM follow-up failed (exit 1)
+
+===== /workspace/logs/series_20261207/segformer_b2_aug_train.log (last 150 lines)
+ValueError: Kernel repository 'kernels-community/activation' could not verify publisher trust status. Set trust_remote_code=True or add the repository ID to the trust_remote_code allowlist to allow loading kernels from untrusted sources.
+2026-12-07 18:40:08 config configs/segformer_b2_aug.yaml: {"name": "segformer_b2_aug", "seed": 42, "backbone": "nvidia/mit-b2", "use_noise": false, "data": {"splits": "data/splits.json", "train_split": "train", "val_split": "val", "patch": 512, "p_forged_crop": 0.7, "degrade": true, "num_workers": 16}, "train": {"epochs": 10, "batch_size": 16, "lr": 6e-05, "head_lr_mult": 10, "weight_decay": 0.01, "warmup_steps": 200, "grad_clip": 1.0, "amp": "fp16"}, "loss": {"bce_weight": 1.0, "dice_weight": 1.0}, "val": {"every": 1, "stride": 384, "batch": 16, "select": "auc+iou"}, "out": {"ckpt_dir": "/workspace/checkpoints/segformer_b2_aug", "log_dir": "/workspace/logs/segformer_b2_aug"}}
+2026-12-07 18:40:08 train 4425 images (2365 forged / 2060 authentic), val 479
+Loading weights:   0%|          | 0/364 [00:00<?, ?it/s]Loading weights: 100%|██████████| 364/364 [00:00<00:00, 51517.69it/s]
+[transformers] [1mSegformerModel LOAD REPORT[0m from: nvidia/mit-b2
+Key               | Status     |  | 
+------------------+------------+--+-
+classifier.bias   | UNEXPECTED |  | 
+classifier.weight | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+2026-12-07 18:40:09 params: 24.7 M
+2026-12-07 18:40:10 resumed from epoch 6 (step 1932, best 1.8384)
+2026-12-07 18:40:10 276 steps/epoch, 2760 total, amp=True
+2026-12-07 18:40:30 ep 7 step 1940 (8/276) loss 0.1929 bce 0.0424 dice 0.1506 lr 1.40e-05 2.05 s/step mem 9.3 GB
+2026-12-07 18:40:32 ep 7 step 1950 (18/276) loss 0.1734 bce 0.0300 dice 0.1434 lr 1.36e-05 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:33 ep 7 step 1960 (28/276) loss 0.1743 bce 0.0262 dice 0.1481 lr 1.33e-05 0.13 s/step mem 9.3 GB
+2026-12-07 18:40:35 ep 7 step 1970 (38/276) loss 0.1660 bce 0.0249 dice 0.1411 lr 1.30e-05 0.20 s/step mem 9.3 GB
+2026-12-07 18:40:36 ep 7 step 1980 (48/276) loss 0.1570 bce 0.0232 dice 0.1338 lr 1.27e-05 0.11 s/step mem 9.3 GB
+2026-12-07 18:40:37 ep 7 step 1990 (58/276) loss 0.1518 bce 0.0213 dice 0.1306 lr 1.24e-05 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:38 ep 7 step 2000 (68/276) loss 0.1515 bce 0.0214 dice 0.1300 lr 1.21e-05 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:40 ep 7 step 2010 (78/276) loss 0.1584 bce 0.0214 dice 0.1371 lr 1.18e-05 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:41 ep 7 step 2020 (88/276) loss 0.1555 bce 0.0211 dice 0.1344 lr 1.15e-05 0.13 s/step mem 9.3 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 18:40:42 ep 7 step 2030 (98/276) loss 0.1528 bce 0.0209 dice 0.1319 lr 1.13e-05 0.13 s/step mem 9.3 GB
+2026-12-07 18:40:44 ep 7 step 2040 (108/276) loss 0.1594 bce 0.0227 dice 0.1367 lr 1.10e-05 0.14 s/step mem 9.3 GB
+2026-12-07 18:40:45 ep 7 step 2050 (118/276) loss 0.1618 bce 0.0239 dice 0.1379 lr 1.07e-05 0.13 s/step mem 9.3 GB
+2026-12-07 18:40:46 ep 7 step 2060 (128/276) loss 0.1561 bce 0.0226 dice 0.1336 lr 1.04e-05 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:48 ep 7 step 2070 (138/276) loss 0.1524 bce 0.0221 dice 0.1303 lr 1.01e-05 0.15 s/step mem 9.3 GB
+2026-12-07 18:40:49 ep 7 step 2080 (148/276) loss 0.1535 bce 0.0220 dice 0.1315 lr 9.85e-06 0.13 s/step mem 9.3 GB
+2026-12-07 18:40:50 ep 7 step 2090 (158/276) loss 0.1561 bce 0.0219 dice 0.1342 lr 9.58e-06 0.13 s/step mem 9.3 GB
+2026-12-07 18:40:52 ep 7 step 2100 (168/276) loss 0.1545 bce 0.0217 dice 0.1329 lr 9.31e-06 0.16 s/step mem 9.3 GB
+2026-12-07 18:40:53 ep 7 step 2110 (178/276) loss 0.1563 bce 0.0220 dice 0.1343 lr 9.05e-06 0.13 s/step mem 9.3 GB
+2026-12-07 18:40:54 ep 7 step 2120 (188/276) loss 0.1580 bce 0.0222 dice 0.1358 lr 8.79e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:56 ep 7 step 2130 (198/276) loss 0.1556 bce 0.0218 dice 0.1337 lr 8.53e-06 0.15 s/step mem 9.3 GB
+2026-12-07 18:40:57 ep 7 step 2140 (208/276) loss 0.1534 bce 0.0216 dice 0.1317 lr 8.27e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:40:59 ep 7 step 2150 (218/276) loss 0.1517 bce 0.0213 dice 0.1305 lr 8.02e-06 0.17 s/step mem 9.3 GB
+2026-12-07 18:41:00 ep 7 step 2160 (228/276) loss 0.1499 bce 0.0210 dice 0.1289 lr 7.77e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:01 ep 7 step 2170 (238/276) loss 0.1498 bce 0.0207 dice 0.1291 lr 7.53e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:41:02 ep 7 step 2180 (248/276) loss 0.1529 bce 0.0207 dice 0.1321 lr 7.28e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:41:03 ep 7 step 2190 (258/276) loss 0.1523 bce 0.0205 dice 0.1318 lr 7.04e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:41:04 ep 7 step 2200 (268/276) loss 0.1513 bce 0.0203 dice 0.1309 lr 6.81e-06 0.10 s/step mem 9.3 GB
+2026-12-07 18:41:40 epoch 7 done: {"epoch": 7, "step": 2208, "train_loss": 0.15004540574939354, "train_bce": 0.020131740235492412, "train_dice": 0.12991366524627243, "train_s": 55, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.9768644957983194, "val_ap": 0.9841066877657987, "val_pixel_f1": 0.8955926588112265, "val_pixel_iou": 0.8492078671104715, "val_s": 35, "val_select": 1.826072362908791}
+2026-12-07 18:41:44 ep 8 step 2210 (2/276) loss 0.0508 bce 0.0071 dice 0.0437 lr 6.58e-06 0.30 s/step mem 9.3 GB
+2026-12-07 18:41:45 ep 8 step 2220 (12/276) loss 0.1098 bce 0.0147 dice 0.0951 lr 6.35e-06 0.13 s/step mem 9.3 GB
+2026-12-07 18:41:46 ep 8 step 2230 (22/276) loss 0.1151 bce 0.0155 dice 0.0996 lr 6.12e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:48 ep 8 step 2240 (32/276) loss 0.1188 bce 0.0161 dice 0.1027 lr 5.90e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:49 ep 8 step 2250 (42/276) loss 0.1223 bce 0.0166 dice 0.1057 lr 5.69e-06 0.13 s/step mem 9.3 GB
+2026-12-07 18:41:50 ep 8 step 2260 (52/276) loss 0.1273 bce 0.0173 dice 0.1100 lr 5.47e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:41:51 ep 8 step 2270 (62/276) loss 0.1217 bce 0.0162 dice 0.1055 lr 5.26e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:52 ep 8 step 2280 (72/276) loss 0.1223 bce 0.0157 dice 0.1066 lr 5.06e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:54 ep 8 step 2290 (82/276) loss 0.1206 bce 0.0153 dice 0.1053 lr 4.85e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:55 ep 8 step 2300 (92/276) loss 0.1213 bce 0.0153 dice 0.1061 lr 4.65e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:56 ep 8 step 2310 (102/276) loss 0.1278 bce 0.0163 dice 0.1115 lr 4.46e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:41:57 ep 8 step 2320 (112/276) loss 0.1319 bce 0.0165 dice 0.1155 lr 4.27e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:41:58 ep 8 step 2330 (122/276) loss 0.1375 bce 0.0166 dice 0.1209 lr 4.08e-06 0.12 s/step mem 9.3 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+2026-12-07 18:41:59 ep 8 step 2340 (132/276) loss 0.1409 bce 0.0171 dice 0.1238 lr 3.90e-06 0.12 s/step mem 9.3 GB
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 18:42:01 ep 8 step 2350 (142/276) loss 0.1424 bce 0.0174 dice 0.1251 lr 3.72e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:02 ep 8 step 2360 (152/276) loss 0.1505 bce 0.0184 dice 0.1321 lr 3.54e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:03 ep 8 step 2370 (162/276) loss 0.1524 bce 0.0183 dice 0.1341 lr 3.37e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:04 ep 8 step 2380 (172/276) loss 0.1536 bce 0.0184 dice 0.1352 lr 3.20e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:05 ep 8 step 2390 (182/276) loss 0.1520 bce 0.0185 dice 0.1335 lr 3.04e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:07 ep 8 step 2400 (192/276) loss 0.1525 bce 0.0186 dice 0.1338 lr 2.88e-06 0.13 s/step mem 9.3 GB
+2026-12-07 18:42:08 ep 8 step 2410 (202/276) loss 0.1518 bce 0.0187 dice 0.1331 lr 2.72e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:09 ep 8 step 2420 (212/276) loss 0.1520 bce 0.0189 dice 0.1331 lr 2.57e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:42:10 ep 8 step 2430 (222/276) loss 0.1505 bce 0.0186 dice 0.1319 lr 2.43e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:11 ep 8 step 2440 (232/276) loss 0.1500 bce 0.0186 dice 0.1314 lr 2.28e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:42:12 ep 8 step 2450 (242/276) loss 0.1477 bce 0.0183 dice 0.1294 lr 2.14e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:42:13 ep 8 step 2460 (252/276) loss 0.1476 bce 0.0183 dice 0.1293 lr 2.01e-06 0.10 s/step mem 9.3 GB
+2026-12-07 18:42:14 ep 8 step 2470 (262/276) loss 0.1472 bce 0.0183 dice 0.1289 lr 1.88e-06 0.10 s/step mem 9.3 GB
+2026-12-07 18:42:16 ep 8 step 2480 (272/276) loss 0.1460 bce 0.0181 dice 0.1280 lr 1.75e-06 0.11 s/step mem 9.3 GB
+2026-12-07 18:42:42 epoch 8 done: {"epoch": 8, "step": 2484, "train_loss": 0.14621428344938633, "train_bce": 0.018010693109607782, "train_dice": 0.12820359027904013, "train_s": 35, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.9788865546218487, "val_ap": 0.985874017195565, "val_pixel_f1": 0.903631038773477, "val_pixel_iou": 0.8593868874506484, "val_s": 26, "val_select": 1.838273442072497}
+2026-12-07 18:42:44 ep 9 step 2490 (6/276) loss 0.2500 bce 0.0298 dice 0.2202 lr 1.63e-06 0.22 s/step mem 9.3 GB
+2026-12-07 18:42:46 ep 9 step 2500 (16/276) loss 0.1877 bce 0.0234 dice 0.1643 lr 1.51e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:47 ep 9 step 2510 (26/276) loss 0.1716 bce 0.0212 dice 0.1504 lr 1.40e-06 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:48 ep 9 step 2520 (36/276) loss 0.1661 bce 0.0211 dice 0.1450 lr 1.29e-06 0.15 s/step mem 9.3 GB
+2026-12-07 18:42:50 ep 9 step 2530 (46/276) loss 0.1520 bce 0.0191 dice 0.1329 lr 1.19e-06 0.15 s/step mem 9.3 GB
+2026-12-07 18:42:51 ep 9 step 2540 (56/276) loss 0.1471 bce 0.0180 dice 0.1291 lr 1.09e-06 0.16 s/step mem 9.3 GB
+2026-12-07 18:42:53 ep 9 step 2550 (66/276) loss 0.1464 bce 0.0181 dice 0.1283 lr 9.91e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:54 ep 9 step 2560 (76/276) loss 0.1473 bce 0.0170 dice 0.1303 lr 8.99e-07 0.11 s/step mem 9.3 GB
+2026-12-07 18:42:55 ep 9 step 2570 (86/276) loss 0.1577 bce 0.0178 dice 0.1400 lr 8.12e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:56 ep 9 step 2580 (96/276) loss 0.1516 bce 0.0170 dice 0.1345 lr 7.29e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:42:57 ep 9 step 2590 (106/276) loss 0.1482 bce 0.0168 dice 0.1314 lr 6.50e-07 0.13 s/step mem 9.3 GB
+2026-12-07 18:42:59 ep 9 step 2600 (116/276) loss 0.1484 bce 0.0166 dice 0.1317 lr 5.76e-07 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:00 ep 9 step 2610 (126/276) loss 0.1469 bce 0.0164 dice 0.1304 lr 5.07e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:01 ep 9 step 2620 (136/276) loss 0.1464 bce 0.0164 dice 0.1300 lr 4.42e-07 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:02 ep 9 step 2630 (146/276) loss 0.1428 bce 0.0161 dice 0.1267 lr 3.81e-07 0.12 s/step mem 9.3 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 18:43:03 ep 9 step 2640 (156/276) loss 0.1417 bce 0.0161 dice 0.1256 lr 3.25e-07 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:04 ep 9 step 2650 (166/276) loss 0.1431 bce 0.0175 dice 0.1256 lr 2.73e-07 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:05 ep 9 step 2660 (176/276) loss 0.1412 bce 0.0173 dice 0.1239 lr 2.26e-07 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:07 ep 9 step 2670 (186/276) loss 0.1408 bce 0.0171 dice 0.1238 lr 1.83e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:08 ep 9 step 2680 (196/276) loss 0.1394 bce 0.0167 dice 0.1227 lr 1.44e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:09 ep 9 step 2690 (206/276) loss 0.1401 bce 0.0170 dice 0.1231 lr 1.11e-07 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:10 ep 9 step 2700 (216/276) loss 0.1420 bce 0.0172 dice 0.1248 lr 8.13e-08 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:11 ep 9 step 2710 (226/276) loss 0.1421 bce 0.0174 dice 0.1247 lr 5.65e-08 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:13 ep 9 step 2720 (236/276) loss 0.1413 bce 0.0173 dice 0.1240 lr 3.61e-08 0.12 s/step mem 9.3 GB
+2026-12-07 18:43:14 ep 9 step 2730 (246/276) loss 0.1404 bce 0.0169 dice 0.1235 lr 2.03e-08 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:15 ep 9 step 2740 (256/276) loss 0.1420 bce 0.0173 dice 0.1247 lr 9.04e-09 0.10 s/step mem 9.3 GB
+2026-12-07 18:43:16 ep 9 step 2750 (266/276) loss 0.1434 bce 0.0179 dice 0.1255 lr 2.26e-09 0.11 s/step mem 9.3 GB
+2026-12-07 18:43:17 ep 9 step 2760 (276/276) loss 0.1429 bce 0.0180 dice 0.1249 lr 0.00e+00 0.10 s/step mem 9.3 GB
+2026-12-07 18:43:43 epoch 9 done: {"epoch": 9, "step": 2760, "train_loss": 0.14288442494158726, "train_bce": 0.017960712896150442, "train_dice": 0.12492371231749438, "train_s": 35, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.9794117647058823, "val_ap": 0.9860750857456864, "val_pixel_f1": 0.9023801089836455, "val_pixel_iou": 0.8582378258707284, "val_s": 26, "val_select": 1.8376495905766106}
+2026-12-07 18:43:43 finished: best val auc+iou = 1.8384, total 0.06 h
+
+===== /workspace/logs/series_20261207/segformer_b2_aug_eval_test_v1.log (last 150 lines)
+   "pixel_f1": 0.6115742510598605,
+   "pixel_iou": 0.5493101219722701
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.9883493143623053,
+   "ap": 0.9962822734625857,
+   "pixel_f1": 0.911548952175838,
+   "pixel_iou": 0.867566339939582
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.9915454105161196,
+   "ap": 0.9943977552368132,
+   "pixel_f1": 0.8737490474525265,
+   "pixel_iou": 0.8100599388933195
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.9302165304997244,
+   "ap": 0.9491973440434468,
+   "pixel_f1": 0.7286052415844576,
+   "pixel_iou": 0.6682920961857529
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x2: {
+ "n_forged": 781,
+ "n_authentic": 623,
+ "auc": 0.9642502615283118,
+ "ap": 0.9782249319696179,
+ "pixel_f1": 0.8140375286227453,
+ "pixel_iou": 0.75312634599109,
+ "seconds": 69.1,
+ "by_source": {
+  "all": {
+   "n_forged": 781,
+   "n_authentic": 623,
+   "auc": 0.9642502615283118,
+   "ap": 0.9782249319696179,
+   "pixel_f1": 0.8140375286227453,
+   "pixel_iou": 0.75312634599109
+  },
+  "cord": {
+   "n_forged": 200,
+   "n_authentic": 197,
+   "auc": 0.9385532994923859,
+   "ap": 0.9586932205361265,
+   "pixel_f1": 0.766643605263086,
+   "pixel_iou": 0.7039852443096802
+  },
+  "xfund": {
+   "n_forged": 84,
+   "n_authentic": 84,
+   "auc": 0.8255385487528346,
+   "ap": 0.8306663167707798,
+   "pixel_f1": 0.5713290820954748,
+   "pixel_iou": 0.5148253014069409
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.9901020723785958,
+   "ap": 0.9967417170231839,
+   "pixel_f1": 0.8974534488399035,
+   "pixel_iou": 0.8500574287435997
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.9912663985343975,
+   "ap": 0.9941819521901375,
+   "pixel_f1": 0.8631593122490601,
+   "pixel_iou": 0.7958289078955318
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.9145030324294522,
+   "ap": 0.9374352963473752,
+   "pixel_f1": 0.7088745209459054,
+   "pixel_iou": 0.6480365288032363
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x3: {
+ "n_forged": 781,
+ "n_authentic": 623,
+ "auc": 0.9645328559713747,
+ "ap": 0.9783755451205349,
+ "pixel_f1": 0.8075969894251739,
+ "pixel_iou": 0.745344880304223,
+ "seconds": 66.3,
+ "by_source": {
+  "all": {
+   "n_forged": 781,
+   "n_authentic": 623,
+   "auc": 0.9645328559713747,
+   "ap": 0.9783755451205349,
+   "pixel_f1": 0.8075969894251739,
+   "pixel_iou": 0.745344880304223
+  },
+  "cord": {
+   "n_forged": 200,
+   "n_authentic": 197,
+   "auc": 0.9363197969543147,
+   "ap": 0.957235697470972,
+   "pixel_f1": 0.7543245380839795,
+   "pixel_iou": 0.6916567173040028
+  },
+  "xfund": {
+   "n_forged": 84,
+   "n_authentic": 84,
+   "auc": 0.8154761904761905,
+   "ap": 0.8160469365391435,
+   "pixel_f1": 0.5660658391685713,
+   "pixel_iou": 0.5087283123090165
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.9904113826167646,
+   "ap": 0.9968306059421704,
+   "pixel_f1": 0.8980745694012829,
+   "pixel_iou": 0.847531813052062
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.9917559855966644,
+   "ap": 0.9943717760661689,
+   "pixel_f1": 0.8565827044358018,
+   "pixel_iou": 0.7878469572413088
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.9115833792792342,
+   "ap": 0.935048811437724,
+   "pixel_f1": 0.6986423877005488,
+   "pixel_iou": 0.637551132728021
+  },
+  "unknown_source": 0
+ }
+}
+
+===== /workspace/logs/series_20261207/segformer_b2_aug_eval_test_v2.log (last 150 lines)
+   "pixel_f1": 0.43895276304692193,
+   "pixel_iou": 0.38104781187866255
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.7653810835629018,
+   "ap": 0.8121449686383198,
+   "pixel_f1": 0.4004096404171789,
+   "pixel_iou": 0.3499770849230639
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.5995034297016371,
+   "ap": 0.6376399636301113,
+   "pixel_f1": 0.09393208021159528,
+   "pixel_iou": 0.07885545467439238
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.8192984693877551,
+   "ap": 0.8522443216023925,
+   "pixel_f1": 0.41476540757443386,
+   "pixel_iou": 0.36165096260848
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x2: {
+ "n_forged": 613,
+ "n_authentic": 613,
+ "auc": 0.6979261195042699,
+ "ap": 0.7440950534284343,
+ "pixel_f1": 0.24696524809058998,
+ "pixel_iou": 0.21205373849537953,
+ "seconds": 45.8,
+ "by_source": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.6979261195042699,
+   "ap": 0.7440950534284343,
+   "pixel_f1": 0.24696524809058998,
+   "pixel_iou": 0.21205373849537953
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.8083949599319746,
+   "ap": 0.8512553971332559,
+   "pixel_f1": 0.37048093893281575,
+   "pixel_iou": 0.32173742973341335
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.7089563071563363,
+   "ap": 0.7284435065217986,
+   "pixel_f1": 0.37893276304537327,
+   "pixel_iou": 0.32015691801391943
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.7433425160697889,
+   "ap": 0.788024308554709,
+   "pixel_f1": 0.3635552202681036,
+   "pixel_iou": 0.3136677653058492
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.60932963009721,
+   "ap": 0.641461801215101,
+   "pixel_f1": 0.08598834546556602,
+   "pixel_iou": 0.07240288889454631
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.7865433673469386,
+   "ap": 0.8241320284938145,
+   "pixel_f1": 0.3729863010804667,
+   "pixel_iou": 0.32126892090227765
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x3: {
+ "n_forged": 613,
+ "n_authentic": 613,
+ "auc": 0.6926436188190086,
+ "ap": 0.7397109074658742,
+ "pixel_f1": 0.2395014427284488,
+ "pixel_iou": 0.20372041415122782,
+ "seconds": 45.0,
+ "by_source": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.6926436188190086,
+   "ap": 0.7397109074658742,
+   "pixel_f1": 0.2395014427284488,
+   "pixel_iou": 0.20372041415122782
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.8054317297534078,
+   "ap": 0.8445884639668654,
+   "pixel_f1": 0.3594047527608387,
+   "pixel_iou": 0.3100874138937728
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.7221657715198142,
+   "ap": 0.7425250027725157,
+   "pixel_f1": 0.3582001900233196,
+   "pixel_iou": 0.29637342456035887
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.763544536271809,
+   "ap": 0.8020439519884752,
+   "pixel_f1": 0.3510401963730411,
+   "pixel_iou": 0.3016149759882744
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.5923915330555906,
+   "ap": 0.6310862815998248,
+   "pixel_f1": 0.08656321859961662,
+   "pixel_iou": 0.07223899132544391
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.7854464285714285,
+   "ap": 0.8203901525951035,
+   "pixel_f1": 0.3590476859493598,
+   "pixel_iou": 0.30602219562708216
+  },
+  "unknown_source": 0
+ }
+}
+
+===== /workspace/logs/series_20261207/trufor_test_v2_jpeg1.log (last 150 lines)
+/workspace/venv/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+50/1226  41s
+100/1226  70s
+150/1226  95s
+200/1226  116s
+250/1226  122s
+300/1226  129s
+350/1226  135s
+400/1226  139s
+450/1226  144s
+500/1226  153s
+550/1226  209s
+600/1226  329s
+650/1226  392s
+700/1226  420s
+750/1226  446s
+800/1226  468s
+850/1226  473s
+900/1226  478s
+950/1226  483s
+1000/1226  486s
+1050/1226  490s
+1100/1226  496s
+1150/1226  519s
+1200/1226  636s
+{
+ "split": "test_v2",
+ "negatives": "authentic (verified pairs)",
+ "jpeg": 1,
+ "jpeg_seed": 0,
+ "max_mp": 2.5,
+ "tile": 1536,
+ "overlap": 256,
+ "device": "cuda",
+ "torch": "2.8.0+cu129",
+ "seconds": 696.9,
+ "all": {
+  "n_forged": 613,
+  "n_authentic": 613,
+  "auc": 0.5233813859046382,
+  "ap": 0.5089519740330499,
+  "pixel_f1": 0.06423137962107783,
+  "pixel_iou": 0.04503270446426837,
+  "auc_map_topk": 0.5296205913739558,
+  "pixel_f1_trufor_protocol": 0.07854472591034103,
+  "pixel_iou_trufor_protocol": 0.05231917056298982
+ },
+ "by_source (det)": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.5233813859046382,
+   "ap": 0.5089519740330499,
+   "pixel_f1": 0.06423137962107783,
+   "pixel_iou": 0.04503270446426837
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.5051019093509238,
+   "ap": 0.49411981775704317,
+   "pixel_f1": 0.010090104363511038,
+   "pixel_iou": 0.005278270681569733
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.5129917259399042,
+   "ap": 0.5229522713039758,
+   "pixel_f1": 0.005017026015897602,
+   "pixel_iou": 0.002567508276722976
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.5025252525252525,
+   "ap": 0.49963263102933614,
+   "pixel_f1": 0.10301409510515003,
+   "pixel_iou": 0.07177902226223005
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.5621344106383874,
+   "ap": 0.5646071671160684,
+   "pixel_f1": 0.1129990326286503,
+   "pixel_iou": 0.08095396949832238
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.5041135204081633,
+   "ap": 0.49659590934004594,
+   "pixel_f1": 0.008586298996182767,
+   "pixel_iou": 0.00447472325441873
+  },
+  "unknown_source": 0
+ },
+ "not_tiled": {
+  "n_forged": 490,
+  "n_authentic": 490,
+  "auc": 0.5277759266972095,
+  "ap": 0.5153392485016629,
+  "pixel_f1": 0.07564856087328255,
+  "pixel_iou": 0.05365729497009376,
+  "auc_map_topk": 0.5329321116201582,
+  "pixel_f1_trufor_protocol": 0.0931083207135362,
+  "pixel_iou_trufor_protocol": 0.06254880673594174
+ },
+ "n_tiled": {
+  "forged": 123,
+  "authentic": 123
+ }
+}
+
+===== /workspace/logs/series_20261207/trufor_test_v2_jpeg2.log (last 150 lines)
+/workspace/venv/lib/python3.12/site-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+50/1226  42s
+100/1226  71s
+150/1226  97s
+200/1226  118s
+250/1226  124s
+300/1226  130s
+350/1226  137s
+400/1226  142s
+450/1226  147s
+500/1226  156s
+550/1226  211s
+600/1226  333s
+650/1226  396s
+700/1226  425s
+750/1226  451s
+800/1226  473s
+850/1226  479s
+900/1226  484s
+950/1226  489s
+1000/1226  492s
+1050/1226  496s
+1100/1226  502s
+1150/1226  525s
+1200/1226  646s
+{
+ "split": "test_v2",
+ "negatives": "authentic (verified pairs)",
+ "jpeg": 2,
+ "jpeg_seed": 0,
+ "max_mp": 2.5,
+ "tile": 1536,
+ "overlap": 256,
+ "device": "cuda",
+ "torch": "2.8.0+cu129",
+ "seconds": 709.2,
+ "all": {
+  "n_forged": 613,
+  "n_authentic": 613,
+  "auc": 0.5092756454098128,
+  "ap": 0.5066570321048061,
+  "pixel_f1": 0.029974441189065965,
+  "pixel_iou": 0.019228403371544602,
+  "auc_map_topk": 0.5140911038430525,
+  "pixel_f1_trufor_protocol": 0.04609767804395502,
+  "pixel_iou_trufor_protocol": 0.027440951714511403
+ },
+ "by_source (det)": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.5092756454098128,
+   "ap": 0.5066570321048061,
+   "pixel_f1": 0.029974441189065965,
+   "pixel_iou": 0.019228403371544602
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.5058105078718855,
+   "ap": 0.5095829521679736,
+   "pixel_f1": 0.007424936160011692,
+   "pixel_iou": 0.0038676846543881046
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.5045725068950501,
+   "ap": 0.5141718286347521,
+   "pixel_f1": 0.003371386420118104,
+   "pixel_iou": 0.001727765660194237
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.5032139577594124,
+   "ap": 0.5177237808950519,
+   "pixel_f1": 0.053659205055341906,
+   "pixel_iou": 0.03585785405335141
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.527360462343419,
+   "ap": 0.5252092994710449,
+   "pixel_f1": 0.04902729370356842,
+   "pixel_iou": 0.03189158978473809
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.502155612244898,
+   "ap": 0.5067215750026457,
+   "pixel_f1": 0.006223348201400379,
+   "pixel_iou": 0.0032333515239663514
+  },
+  "unknown_source": 0
+ },
+ "not_tiled": {
+  "n_forged": 490,
+  "n_authentic": 490,
+  "auc": 0.5109870887130362,
+  "ap": 0.5122878811542101,
+  "pixel_f1": 0.034295044464527316,
+  "pixel_iou": 0.022322813391741247,
+  "auc_map_topk": 0.5157892544773012,
+  "pixel_f1_trufor_protocol": 0.05394832359763765,
+  "pixel_iou_trufor_protocol": 0.03233737396773544
+ },
+ "n_tiled": {
+  "forged": 123,
+  "authentic": 123
+ }
+}
+
+===== /workspace/logs/series_20261207/segformer_b2_srm_aug_train.log (last 150 lines)
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 22:22:46 ep 6 step 1840 (184/276) loss 0.1491 bce 0.0195 dice 0.1296 lr 1.72e-05 0.12 s/step mem 9.6 GB
+2026-12-07 22:22:48 ep 6 step 1850 (194/276) loss 0.1470 bce 0.0191 dice 0.1279 lr 1.68e-05 0.12 s/step mem 9.6 GB
+2026-12-07 22:22:49 ep 6 step 1860 (204/276) loss 0.1516 bce 0.0199 dice 0.1317 lr 1.65e-05 0.12 s/step mem 9.6 GB
+2026-12-07 22:22:50 ep 6 step 1870 (214/276) loss 0.1533 bce 0.0202 dice 0.1331 lr 1.62e-05 0.12 s/step mem 9.6 GB
+2026-12-07 22:22:51 ep 6 step 1880 (224/276) loss 0.1558 bce 0.0202 dice 0.1356 lr 1.59e-05 0.11 s/step mem 9.6 GB
+2026-12-07 22:22:52 ep 6 step 1890 (234/276) loss 0.1554 bce 0.0199 dice 0.1356 lr 1.55e-05 0.11 s/step mem 9.6 GB
+2026-12-07 22:22:53 ep 6 step 1900 (244/276) loss 0.1555 bce 0.0200 dice 0.1355 lr 1.52e-05 0.11 s/step mem 9.6 GB
+2026-12-07 22:22:54 ep 6 step 1910 (254/276) loss 0.1540 bce 0.0198 dice 0.1342 lr 1.49e-05 0.11 s/step mem 9.6 GB
+2026-12-07 22:22:56 ep 6 step 1920 (264/276) loss 0.1555 bce 0.0207 dice 0.1348 lr 1.46e-05 0.11 s/step mem 9.6 GB
+2026-12-07 22:22:57 ep 6 step 1930 (274/276) loss 0.1551 bce 0.0204 dice 0.1347 lr 1.43e-05 0.11 s/step mem 9.6 GB
+2026-12-07 22:23:25 epoch 6 done: {"epoch": 6, "step": 1932, "train_loss": 0.15620409515078948, "train_bce": 0.02035850331109638, "train_dice": 0.1358455922724544, "train_s": 37, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.9841911764705883, "val_ap": 0.9890382476851513, "val_pixel_f1": 0.8966247503586255, "val_pixel_iou": 0.8528338430539584, "val_s": 28, "val_select": 1.8370250195245466, "best": true}
+2026-12-07 22:23:29 ep 7 step 1940 (8/276) loss 0.1809 bce 0.0225 dice 0.1584 lr 1.40e-05 0.31 s/step mem 9.6 GB
+2026-12-07 22:23:30 ep 7 step 1950 (18/276) loss 0.1533 bce 0.0195 dice 0.1338 lr 1.36e-05 0.15 s/step mem 9.6 GB
+2026-12-07 22:23:32 ep 7 step 1960 (28/276) loss 0.1310 bce 0.0168 dice 0.1142 lr 1.33e-05 0.20 s/step mem 9.6 GB
+2026-12-07 22:23:34 ep 7 step 1970 (38/276) loss 0.1237 bce 0.0147 dice 0.1090 lr 1.30e-05 0.13 s/step mem 9.6 GB
+2026-12-07 22:23:35 ep 7 step 1980 (48/276) loss 0.1355 bce 0.0168 dice 0.1187 lr 1.27e-05 0.15 s/step mem 9.6 GB
+2026-12-07 22:23:37 ep 7 step 1990 (58/276) loss 0.1359 bce 0.0177 dice 0.1182 lr 1.24e-05 0.14 s/step mem 9.6 GB
+2026-12-07 22:23:38 ep 7 step 2000 (68/276) loss 0.1461 bce 0.0197 dice 0.1265 lr 1.21e-05 0.13 s/step mem 9.6 GB
+2026-12-07 22:23:39 ep 7 step 2010 (78/276) loss 0.1447 bce 0.0204 dice 0.1242 lr 1.18e-05 0.14 s/step mem 9.6 GB
+2026-12-07 22:23:41 ep 7 step 2020 (88/276) loss 0.1472 bce 0.0199 dice 0.1273 lr 1.15e-05 0.14 s/step mem 9.6 GB
+2026-12-07 22:23:42 ep 7 step 2030 (98/276) loss 0.1451 bce 0.0191 dice 0.1260 lr 1.13e-05 0.14 s/step mem 9.6 GB
+2026-12-07 22:23:43 ep 7 step 2040 (108/276) loss 0.1402 bce 0.0185 dice 0.1217 lr 1.10e-05 0.13 s/step mem 9.6 GB
+2026-12-07 22:23:45 ep 7 step 2050 (118/276) loss 0.1355 bce 0.0179 dice 0.1176 lr 1.07e-05 0.13 s/step mem 9.6 GB
+2026-12-07 22:23:46 ep 7 step 2060 (128/276) loss 0.1338 bce 0.0177 dice 0.1161 lr 1.04e-05 0.13 s/step mem 9.6 GB
+2026-12-07 22:23:47 ep 7 step 2070 (138/276) loss 0.1332 bce 0.0174 dice 0.1157 lr 1.01e-05 0.13 s/step mem 9.6 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 22:23:48 ep 7 step 2080 (148/276) loss 0.1338 bce 0.0179 dice 0.1159 lr 9.85e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:50 ep 7 step 2090 (158/276) loss 0.1368 bce 0.0179 dice 0.1189 lr 9.58e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:51 ep 7 step 2100 (168/276) loss 0.1332 bce 0.0174 dice 0.1158 lr 9.31e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:52 ep 7 step 2110 (178/276) loss 0.1336 bce 0.0176 dice 0.1159 lr 9.05e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:53 ep 7 step 2120 (188/276) loss 0.1357 bce 0.0181 dice 0.1176 lr 8.79e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:54 ep 7 step 2130 (198/276) loss 0.1359 bce 0.0178 dice 0.1181 lr 8.53e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:55 ep 7 step 2140 (208/276) loss 0.1374 bce 0.0179 dice 0.1195 lr 8.27e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:57 ep 7 step 2150 (218/276) loss 0.1416 bce 0.0181 dice 0.1235 lr 8.02e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:23:58 ep 7 step 2160 (228/276) loss 0.1428 bce 0.0184 dice 0.1244 lr 7.77e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:23:59 ep 7 step 2170 (238/276) loss 0.1438 bce 0.0188 dice 0.1251 lr 7.53e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:24:00 ep 7 step 2180 (248/276) loss 0.1437 bce 0.0187 dice 0.1250 lr 7.28e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:24:01 ep 7 step 2190 (258/276) loss 0.1427 bce 0.0185 dice 0.1242 lr 7.04e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:24:02 ep 7 step 2200 (268/276) loss 0.1418 bce 0.0182 dice 0.1236 lr 6.81e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:24:31 epoch 7 done: {"epoch": 7, "step": 2208, "train_loss": 0.1403505641872576, "train_bce": 0.01799364844075593, "train_dice": 0.12235691517159558, "train_s": 37, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.982921918767507, "val_ap": 0.9878582941218003, "val_pixel_f1": 0.8965006689215942, "val_pixel_iou": 0.8517309730916691, "val_s": 28, "val_select": 1.834652891859176}
+2026-12-07 22:24:34 ep 8 step 2210 (2/276) loss 0.1294 bce 0.0210 dice 0.1084 lr 6.58e-06 0.24 s/step mem 9.6 GB
+2026-12-07 22:24:36 ep 8 step 2220 (12/276) loss 0.1587 bce 0.0187 dice 0.1401 lr 6.35e-06 0.17 s/step mem 9.6 GB
+2026-12-07 22:24:38 ep 8 step 2230 (22/276) loss 0.1774 bce 0.0291 dice 0.1483 lr 6.12e-06 0.18 s/step mem 9.6 GB
+2026-12-07 22:24:39 ep 8 step 2240 (32/276) loss 0.1711 bce 0.0265 dice 0.1446 lr 5.90e-06 0.15 s/step mem 9.6 GB
+2026-12-07 22:24:41 ep 8 step 2250 (42/276) loss 0.1699 bce 0.0252 dice 0.1447 lr 5.69e-06 0.16 s/step mem 9.6 GB
+2026-12-07 22:24:42 ep 8 step 2260 (52/276) loss 0.1700 bce 0.0233 dice 0.1467 lr 5.47e-06 0.14 s/step mem 9.6 GB
+2026-12-07 22:24:44 ep 8 step 2270 (62/276) loss 0.1599 bce 0.0216 dice 0.1382 lr 5.26e-06 0.15 s/step mem 9.6 GB
+2026-12-07 22:24:45 ep 8 step 2280 (72/276) loss 0.1589 bce 0.0212 dice 0.1376 lr 5.06e-06 0.16 s/step mem 9.6 GB
+2026-12-07 22:24:47 ep 8 step 2290 (82/276) loss 0.1555 bce 0.0206 dice 0.1349 lr 4.85e-06 0.14 s/step mem 9.6 GB
+2026-12-07 22:24:48 ep 8 step 2300 (92/276) loss 0.1565 bce 0.0208 dice 0.1357 lr 4.65e-06 0.15 s/step mem 9.6 GB
+2026-12-07 22:24:49 ep 8 step 2310 (102/276) loss 0.1539 bce 0.0201 dice 0.1338 lr 4.46e-06 0.13 s/step mem 9.6 GB
+2026-12-07 22:24:51 ep 8 step 2320 (112/276) loss 0.1496 bce 0.0197 dice 0.1299 lr 4.27e-06 0.13 s/step mem 9.6 GB
+2026-12-07 22:24:52 ep 8 step 2330 (122/276) loss 0.1469 bce 0.0191 dice 0.1279 lr 4.08e-06 0.13 s/step mem 9.6 GB
+2026-12-07 22:24:53 ep 8 step 2340 (132/276) loss 0.1468 bce 0.0188 dice 0.1280 lr 3.90e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:24:54 ep 8 step 2350 (142/276) loss 0.1467 bce 0.0185 dice 0.1283 lr 3.72e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:24:55 ep 8 step 2360 (152/276) loss 0.1490 bce 0.0197 dice 0.1293 lr 3.54e-06 0.12 s/step mem 9.6 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 22:24:57 ep 8 step 2370 (162/276) loss 0.1468 bce 0.0191 dice 0.1277 lr 3.37e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:24:58 ep 8 step 2380 (172/276) loss 0.1433 bce 0.0187 dice 0.1246 lr 3.20e-06 0.13 s/step mem 9.6 GB
+2026-12-07 22:24:59 ep 8 step 2390 (182/276) loss 0.1415 bce 0.0184 dice 0.1230 lr 3.04e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:25:00 ep 8 step 2400 (192/276) loss 0.1403 bce 0.0181 dice 0.1221 lr 2.88e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:25:01 ep 8 step 2410 (202/276) loss 0.1393 bce 0.0181 dice 0.1212 lr 2.72e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:25:02 ep 8 step 2420 (212/276) loss 0.1389 bce 0.0179 dice 0.1211 lr 2.57e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:25:04 ep 8 step 2430 (222/276) loss 0.1377 bce 0.0175 dice 0.1202 lr 2.43e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:25:05 ep 8 step 2440 (232/276) loss 0.1357 bce 0.0174 dice 0.1183 lr 2.28e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:25:06 ep 8 step 2450 (242/276) loss 0.1346 bce 0.0172 dice 0.1174 lr 2.14e-06 0.12 s/step mem 9.6 GB
+2026-12-07 22:25:07 ep 8 step 2460 (252/276) loss 0.1332 bce 0.0170 dice 0.1162 lr 2.01e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:25:08 ep 8 step 2470 (262/276) loss 0.1338 bce 0.0172 dice 0.1166 lr 1.88e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:25:09 ep 8 step 2480 (272/276) loss 0.1339 bce 0.0171 dice 0.1168 lr 1.75e-06 0.11 s/step mem 9.6 GB
+2026-12-07 22:25:38 epoch 8 done: {"epoch": 8, "step": 2484, "train_loss": 0.13514831830895896, "train_bce": 0.01740373529627096, "train_dice": 0.11774458336657372, "train_s": 38, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.9865808823529412, "val_ap": 0.9903166483539162, "val_pixel_f1": 0.9039496311114964, "val_pixel_iou": 0.8599947135620122, "val_s": 28, "val_select": 1.8465755959149535, "best": true}
+2026-12-07 22:25:49 ep 9 step 2490 (6/276) loss 0.1016 bce 0.0121 dice 0.0894 lr 1.63e-06 1.00 s/step mem 9.6 GB
+2026-12-07 22:25:52 ep 9 step 2500 (16/276) loss 0.1272 bce 0.0147 dice 0.1126 lr 1.51e-06 0.31 s/step mem 9.6 GB
+2026-12-07 22:25:57 ep 9 step 2510 (26/276) loss 0.1914 bce 0.0184 dice 0.1730 lr 1.40e-06 0.52 s/step mem 9.6 GB
+2026-12-07 22:25:58 ep 9 step 2520 (36/276) loss 0.1857 bce 0.0192 dice 0.1665 lr 1.29e-06 0.16 s/step mem 9.6 GB
+2026-12-07 22:26:02 ep 9 step 2530 (46/276) loss 0.1709 bce 0.0175 dice 0.1534 lr 1.19e-06 0.32 s/step mem 9.6 GB
+2026-12-07 22:26:03 ep 9 step 2540 (56/276) loss 0.1754 bce 0.0226 dice 0.1528 lr 1.09e-06 0.18 s/step mem 9.6 GB
+2026-12-07 22:26:05 ep 9 step 2550 (66/276) loss 0.1710 bce 0.0217 dice 0.1494 lr 9.91e-07 0.20 s/step mem 9.6 GB
+2026-12-07 22:26:07 ep 9 step 2560 (76/276) loss 0.1663 bce 0.0208 dice 0.1456 lr 8.99e-07 0.19 s/step mem 9.6 GB
+2026-12-07 22:26:09 ep 9 step 2570 (86/276) loss 0.1632 bce 0.0204 dice 0.1428 lr 8.12e-07 0.16 s/step mem 9.6 GB
+2026-12-07 22:26:11 ep 9 step 2580 (96/276) loss 0.1605 bce 0.0206 dice 0.1399 lr 7.29e-07 0.16 s/step mem 9.6 GB
+2026-12-07 22:26:12 ep 9 step 2590 (106/276) loss 0.1568 bce 0.0202 dice 0.1366 lr 6.50e-07 0.16 s/step mem 9.6 GB
+2026-12-07 22:26:14 ep 9 step 2600 (116/276) loss 0.1539 bce 0.0199 dice 0.1340 lr 5.76e-07 0.16 s/step mem 9.6 GB
+2026-12-07 22:26:15 ep 9 step 2610 (126/276) loss 0.1518 bce 0.0198 dice 0.1319 lr 5.07e-07 0.15 s/step mem 9.6 GB
+2026-12-07 22:26:16 ep 9 step 2620 (136/276) loss 0.1499 bce 0.0196 dice 0.1303 lr 4.42e-07 0.13 s/step mem 9.6 GB
+2026-12-07 22:26:18 ep 9 step 2630 (146/276) loss 0.1490 bce 0.0195 dice 0.1296 lr 3.81e-07 0.13 s/step mem 9.6 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 22:26:19 ep 9 step 2640 (156/276) loss 0.1489 bce 0.0195 dice 0.1295 lr 3.25e-07 0.13 s/step mem 9.6 GB
+2026-12-07 22:26:20 ep 9 step 2650 (166/276) loss 0.1496 bce 0.0193 dice 0.1303 lr 2.73e-07 0.12 s/step mem 9.6 GB
+2026-12-07 22:26:21 ep 9 step 2660 (176/276) loss 0.1481 bce 0.0190 dice 0.1291 lr 2.26e-07 0.12 s/step mem 9.6 GB
+2026-12-07 22:26:23 ep 9 step 2670 (186/276) loss 0.1479 bce 0.0190 dice 0.1289 lr 1.83e-07 0.12 s/step mem 9.6 GB
+2026-12-07 22:26:24 ep 9 step 2680 (196/276) loss 0.1471 bce 0.0190 dice 0.1280 lr 1.44e-07 0.12 s/step mem 9.6 GB
+2026-12-07 22:26:25 ep 9 step 2690 (206/276) loss 0.1457 bce 0.0190 dice 0.1266 lr 1.11e-07 0.11 s/step mem 9.6 GB
+2026-12-07 22:26:26 ep 9 step 2700 (216/276) loss 0.1428 bce 0.0187 dice 0.1241 lr 8.13e-08 0.12 s/step mem 9.6 GB
+2026-12-07 22:26:27 ep 9 step 2710 (226/276) loss 0.1414 bce 0.0185 dice 0.1228 lr 5.65e-08 0.11 s/step mem 9.6 GB
+2026-12-07 22:26:28 ep 9 step 2720 (236/276) loss 0.1415 bce 0.0184 dice 0.1232 lr 3.61e-08 0.11 s/step mem 9.6 GB
+2026-12-07 22:26:30 ep 9 step 2730 (246/276) loss 0.1402 bce 0.0181 dice 0.1221 lr 2.03e-08 0.11 s/step mem 9.6 GB
+2026-12-07 22:26:31 ep 9 step 2740 (256/276) loss 0.1392 bce 0.0181 dice 0.1212 lr 9.04e-09 0.11 s/step mem 9.6 GB
+2026-12-07 22:26:32 ep 9 step 2750 (266/276) loss 0.1391 bce 0.0179 dice 0.1212 lr 2.26e-09 0.11 s/step mem 9.6 GB
+2026-12-07 22:26:33 ep 9 step 2760 (276/276) loss 0.1411 bce 0.0181 dice 0.1230 lr 0.00e+00 0.11 s/step mem 9.6 GB
+2026-12-07 22:27:01 epoch 9 done: {"epoch": 9, "step": 2760, "train_loss": 0.1410802452609051, "train_bce": 0.018098305159609467, "train_dice": 0.1229819398427355, "train_s": 54, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.9864145658263306, "val_ap": 0.9900223388784832, "val_pixel_f1": 0.9056731580509322, "val_pixel_iou": 0.8612787510745197, "val_s": 28, "val_select": 1.8476933169008503, "best": true}
+2026-12-07 22:27:02 finished: best val auc+iou = 1.8477, total 0.19 h
+
+===== /workspace/logs/series_20261207/segformer_b2_srm_aug_eval_test_v1.log (last 150 lines)
+   "pixel_f1": 0.644361713798625,
+   "pixel_iou": 0.5698117214127763
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.9899989689658728,
+   "ap": 0.996589983098523,
+   "pixel_f1": 0.919057544796377,
+   "pixel_iou": 0.8783942120269873
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.9894080734485882,
+   "ap": 0.9933429181918154,
+   "pixel_f1": 0.8861487202302935,
+   "pixel_iou": 0.8250641145295191
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.927785574657912,
+   "ap": 0.9441308378514529,
+   "pixel_f1": 0.7534789534905073,
+   "pixel_iou": 0.689263645010314
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x2: {
+ "n_forged": 781,
+ "n_authentic": 623,
+ "auc": 0.9633541802397634,
+ "ap": 0.9772969348177873,
+ "pixel_f1": 0.831317204862913,
+ "pixel_iou": 0.7713021628038141,
+ "seconds": 68.9,
+ "by_source": {
+  "all": {
+   "n_forged": 781,
+   "n_authentic": 623,
+   "auc": 0.9633541802397634,
+   "ap": 0.9772969348177873,
+   "pixel_f1": 0.831317204862913,
+   "pixel_iou": 0.7713021628038141
+  },
+  "cord": {
+   "n_forged": 200,
+   "n_authentic": 197,
+   "auc": 0.9449492385786803,
+   "ap": 0.9627437301310997,
+   "pixel_f1": 0.7843779794572809,
+   "pixel_iou": 0.7229997328246469
+  },
+  "xfund": {
+   "n_forged": 84,
+   "n_authentic": 84,
+   "auc": 0.7628968253968255,
+   "ap": 0.7700278677880991,
+   "pixel_f1": 0.6105066733617913,
+   "pixel_iou": 0.5403145474250657
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.9899989689658727,
+   "ap": 0.9966462821697895,
+   "pixel_f1": 0.9116524535363554,
+   "pixel_iou": 0.8680905008994328
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.9872075638568932,
+   "ap": 0.9924566389940221,
+   "pixel_f1": 0.8761770426976566,
+   "pixel_iou": 0.811758079757793
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.914427848228159,
+   "ap": 0.9351761431281176,
+   "pixel_f1": 0.7329512551191785,
+   "pixel_iou": 0.6689660864388554
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x3: {
+ "n_forged": 781,
+ "n_authentic": 623,
+ "auc": 0.9613934886129853,
+ "ap": 0.9761097212954483,
+ "pixel_f1": 0.8235568289623798,
+ "pixel_iou": 0.7627704111622264,
+ "seconds": 71.2,
+ "by_source": {
+  "all": {
+   "n_forged": 781,
+   "n_authentic": 623,
+   "auc": 0.9613934886129853,
+   "ap": 0.9761097212954483,
+   "pixel_f1": 0.8235568289623798,
+   "pixel_iou": 0.7627704111622264
+  },
+  "cord": {
+   "n_forged": 200,
+   "n_authentic": 197,
+   "auc": 0.9386040609137056,
+   "ap": 0.9587428050402375,
+   "pixel_f1": 0.7712187100901697,
+   "pixel_iou": 0.7087186220305768
+  },
+  "xfund": {
+   "n_forged": 84,
+   "n_authentic": 84,
+   "auc": 0.7559523809523809,
+   "ap": 0.7682085338461777,
+   "pixel_f1": 0.5979076493951853,
+   "pixel_iou": 0.52739679738568
+  },
+  "sroie": {
+   "n_forged": 159,
+   "n_authentic": 61,
+   "auc": 0.9889679348386432,
+   "ap": 0.9963655504862523,
+   "pixel_f1": 0.9082511808604544,
+   "pixel_iou": 0.8636681469900681
+  },
+  "wildreceipt": {
+   "n_forged": 338,
+   "n_authentic": 281,
+   "auc": 0.9874076101834108,
+   "ap": 0.9922712362480628,
+   "pixel_f1": 0.870763198507624,
+   "pixel_iou": 0.8057852081649869
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 284,
+   "n_authentic": 281,
+   "auc": 0.9077113929126359,
+   "ap": 0.9301684808392093,
+   "pixel_f1": 0.7199576921381321,
+   "pixel_iou": 0.6550882231919454
+  },
+  "unknown_source": 0
+ }
+}
+
+===== /workspace/logs/series_20261207/segformer_b2_srm_aug_eval_test_v2.log (last 150 lines)
+   "pixel_f1": 0.5031926571457506,
+   "pixel_iou": 0.43929042330333123
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.7883379247015612,
+   "ap": 0.8125463294251788,
+   "pixel_f1": 0.4031556868522507,
+   "pixel_iou": 0.3563647671832399
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.6000575123791889,
+   "ap": 0.6353602475369824,
+   "pixel_f1": 0.10165078490033001,
+   "pixel_iou": 0.08704321030888308
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.8213711734693878,
+   "ap": 0.8534897801906762,
+   "pixel_f1": 0.5072443778584177,
+   "pixel_iou": 0.44852903468113303
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x2: {
+ "n_forged": 613,
+ "n_authentic": 613,
+ "auc": 0.6917281627808574,
+ "ap": 0.7395121377582682,
+ "pixel_f1": 0.29439915435268954,
+ "pixel_iou": 0.257507392734354,
+ "seconds": 48.4,
+ "by_source": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.6917281627808574,
+   "ap": 0.7395121377582682,
+   "pixel_f1": 0.29439915435268954,
+   "pixel_iou": 0.257507392734354
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.8259553196423509,
+   "ap": 0.862119035270985,
+   "pixel_f1": 0.47611391755304083,
+   "pixel_iou": 0.42250093165209096
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.7263753810422412,
+   "ap": 0.7600790090896983,
+   "pixel_f1": 0.4578840319335659,
+   "pixel_iou": 0.39155957693819393
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.7496556473829202,
+   "ap": 0.7758630860987689,
+   "pixel_f1": 0.3640153665502957,
+   "pixel_iou": 0.3212907530555891
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.5953513164723871,
+   "ap": 0.6295275344309317,
+   "pixel_f1": 0.09229532216271222,
+   "pixel_iou": 0.07833226076089192
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.8016900510204082,
+   "ap": 0.837781785348156,
+   "pixel_f1": 0.4707100586015536,
+   "pixel_iou": 0.4133290300761857
+  },
+  "unknown_source": 0
+ }
+}
+jpeg x3: {
+ "n_forged": 613,
+ "n_authentic": 613,
+ "auc": 0.6930627593015921,
+ "ap": 0.7383232773861643,
+ "pixel_f1": 0.28670610337683033,
+ "pixel_iou": 0.24944207129248883,
+ "seconds": 48.8,
+ "by_source": {
+  "all": {
+   "n_forged": 613,
+   "n_authentic": 613,
+   "auc": 0.6930627593015921,
+   "ap": 0.7383232773861643,
+   "pixel_f1": 0.28670610337683033,
+   "pixel_iou": 0.24944207129248883
+  },
+  "cord": {
+   "n_forged": 197,
+   "n_authentic": 197,
+   "auc": 0.8179545981602205,
+   "ap": 0.854068558351923,
+   "pixel_f1": 0.45417697565392007,
+   "pixel_iou": 0.39907313471515415
+  },
+  "xfund": {
+   "n_forged": 83,
+   "n_authentic": 83,
+   "auc": 0.722746407316011,
+   "ap": 0.7637961577592958,
+   "pixel_f1": 0.45459741001243825,
+   "pixel_iou": 0.39033218794057756
+  },
+  "sroie": {
+   "n_forged": 66,
+   "n_authentic": 66,
+   "auc": 0.7704315886134068,
+   "ap": 0.7880905978024922,
+   "pixel_f1": 0.3574717515243674,
+   "pixel_iou": 0.31240042969308024
+  },
+  "wildreceipt": {
+   "n_forged": 267,
+   "n_authentic": 267,
+   "auc": 0.5999382793979436,
+   "ap": 0.630095841380664,
+   "pixel_f1": 0.09345788964244997,
+   "pixel_iou": 0.07968008316329235
+  },
+  "png_sources (cord+xfund)": {
+   "n_forged": 280,
+   "n_authentic": 280,
+   "auc": 0.796326530612245,
+   "ap": 0.8326709969249049,
+   "pixel_f1": 0.45430160441019507,
+   "pixel_iou": 0.39648206834983324
+  },
+  "unknown_source": 0
+ }
+}
+
