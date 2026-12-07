@@ -11,7 +11,7 @@ All results go here immediately, including negative ones. Each entry: date, conf
 | TruFor zero-shot (reproduced³) | 0.694 | 0.334 | 0.624 | 0.224 | — |
 | TruFor fine-tuned on v1 | | | | | |
 | SegFormer-B2 | 0.997 | 0.934 | 0.952 | 0.714 | 0.563 |
-| SegFormer-B2 + degradation aug | | | | | |
+| SegFormer-B2 + degradation aug | 0.985 | 0.846 | 0.813 | 0.417 | 0.698 |
 | SegFormer-B2 + SRM + degradation aug | | | | | |
 | SegFormer-B2, unverified negatives (ablation) | | | | | |
 
@@ -368,3 +368,29 @@ Code changes: `data.negatives` / `data.val_negatives` in the config (train.py); 
 - `RESUME=<config name>` continues a step from its `last.pt`.
 - State on `/workspace`: `checkpoints/segformer_b2_aug/last.pt` = epoch 6 and `best.pt` = epoch 6. Next run: `RESUME=segformer_b2_aug bash scripts/run_series.sh`. It continues from epoch 7 and then runs steps 2–4 as planned.
 - The pod was stopped by the pipeline, as the series rule says for any error. Log tail: `results/series_20261207_failure_*.log`.
+
+#### 1. SegFormer-B2 + degradation augmentations
+
+Config `configs/segformer_b2_aug.yaml`: backbone nvidia/mit-b2, SRM branch off, degradation augmentations on, train negatives `authentic` (verified pairs), val negatives `authentic`. 10 epochs, seed 42. Best checkpoint by val auc+iou = epoch 6 (val AUC 0.981, IoU 0.857). Test negatives: verified pairs (`authentic`) unless the set name says otherwise. JPEG passes: q 60–95 with a per-image seed, the same for every model.
+Per-image scores and the training curve: `results/segformer_b2_aug_*`, `results/segformer_b2_aug_summary.md`.
+
+| set | images | AUC | AP | pixel F1 | pixel IoU |
+|---|---|---|---|---|---|
+| test_v1 clean | 781 + 623 | 0.985 | 0.990 | 0.893 | 0.846 |
+| test_v1 1× JPEG | 781 + 623 | 0.969 | 0.981 | 0.829 | 0.770 |
+| test_v1 2× JPEG | 781 + 623 | 0.964 | 0.978 | 0.814 | 0.753 |
+| test_v1 3× JPEG | 781 + 623 | 0.965 | 0.978 | 0.808 | 0.745 |
+| test_v2 clean | 613 + 613 | 0.813 | 0.854 | 0.465 | 0.417 |
+| test_v2 1× JPEG | 613 + 613 | 0.711 | 0.759 | 0.273 | 0.237 |
+| test_v2 2× JPEG | 613 + 613 | 0.698 | 0.744 | 0.247 | 0.212 |
+| test_v2 3× JPEG | 613 + 613 | 0.693 | 0.740 | 0.240 | 0.204 |
+
+By source (AUC / IoU):
+
+| source | test_v1 clean | test_v1 1× JPEG | test_v1 2× JPEG | test_v1 3× JPEG | test_v2 clean | test_v2 1× JPEG | test_v2 2× JPEG | test_v2 3× JPEG |
+|---|---|---|---|---|---|---|---|---|
+| CORD (PNG) | 0.985 / 0.818 | 0.952 / 0.718 | 0.939 / 0.704 | 0.936 / 0.692 | 0.973 / 0.703 | 0.844 / 0.353 | 0.808 / 0.322 | 0.805 / 0.310 |
+| XFUND (PNG) | 0.883 / 0.704 | 0.838 / 0.549 | 0.826 / 0.515 | 0.815 / 0.509 | 0.823 / 0.575 | 0.746 / 0.381 | 0.709 / 0.320 | 0.722 / 0.296 |
+| SROIE (JPEG) | 0.995 / 0.917 | 0.988 / 0.868 | 0.990 / 0.850 | 0.990 / 0.848 | 0.871 / 0.484 | 0.765 / 0.350 | 0.743 / 0.314 | 0.764 / 0.302 |
+| WildReceipt (JPEG) | 0.995 / 0.864 | 0.992 / 0.810 | 0.991 / 0.796 | 0.992 / 0.788 | 0.667 / 0.140 | 0.600 / 0.079 | 0.609 / 0.072 | 0.592 / 0.072 |
+| CORD + XFUND | 0.969 / 0.784 | 0.930 / 0.668 | 0.915 / 0.648 | 0.912 / 0.638 | 0.944 / 0.665 | 0.819 / 0.362 | 0.787 / 0.321 | 0.785 / 0.306 |
