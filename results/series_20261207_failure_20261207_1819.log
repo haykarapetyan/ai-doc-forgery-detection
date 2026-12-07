@@ -1,0 +1,165 @@
+===== /workspace/logs/series_20261207/pipeline.out (last 150 lines)
+2026-12-07 18:01:40 [pipeline] start, MAX_H_FOR_SRM=2.5
+2026-12-07 18:01:40 [pipeline] train configs/segformer_b2_aug.yaml
+2026-12-07 18:17:32 [pipeline] ERROR: step failed (exit 1)
+2026-12-07 18:17:32 [pipeline] waiting up to 600 s for /workspace/logs/series_20261207/notes_done
+2026-12-07 18:19:22 [finish] status=fail name=series_20261207
+
+===== /workspace/logs/series_20261207/pipeline.log (last 150 lines)
+2026-12-07 18:01:40 [pipeline] start, MAX_H_FOR_SRM=2.5
+2026-12-07 18:01:40 [pipeline] train configs/segformer_b2_aug.yaml
+2026-12-07 18:17:32 [pipeline] ERROR: step failed (exit 1)
+2026-12-07 18:17:32 [pipeline] waiting up to 600 s for /workspace/logs/series_20261207/notes_done
+
+===== /workspace/logs/series_20261207/segformer_b2_aug_train.log (last 150 lines)
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 18:13:53 ep 6 step 1860 (204/276) loss 0.1647 bce 0.0206 dice 0.1441 lr 1.65e-05 0.12 s/step mem 9.2 GB
+2026-12-07 18:13:55 ep 6 step 1870 (214/276) loss 0.1661 bce 0.0211 dice 0.1450 lr 1.62e-05 0.13 s/step mem 9.2 GB
+2026-12-07 18:13:56 ep 6 step 1880 (224/276) loss 0.1672 bce 0.0210 dice 0.1462 lr 1.59e-05 0.12 s/step mem 9.2 GB
+2026-12-07 18:13:57 ep 6 step 1890 (234/276) loss 0.1658 bce 0.0206 dice 0.1453 lr 1.55e-05 0.11 s/step mem 9.2 GB
+2026-12-07 18:13:58 ep 6 step 1900 (244/276) loss 0.1653 bce 0.0206 dice 0.1447 lr 1.52e-05 0.11 s/step mem 9.2 GB
+2026-12-07 18:13:59 ep 6 step 1910 (254/276) loss 0.1639 bce 0.0203 dice 0.1436 lr 1.49e-05 0.11 s/step mem 9.2 GB
+2026-12-07 18:14:00 ep 6 step 1920 (264/276) loss 0.1634 bce 0.0207 dice 0.1427 lr 1.46e-05 0.10 s/step mem 9.2 GB
+2026-12-07 18:14:01 ep 6 step 1930 (274/276) loss 0.1615 bce 0.0203 dice 0.1412 lr 1.43e-05 0.10 s/step mem 9.2 GB
+2026-12-07 18:14:51 epoch 6 done: {"epoch": 6, "step": 1932, "train_loss": 0.16193844531865223, "train_bce": 0.020241803996200822, "train_dice": 0.14169664119464764, "train_s": 36, "val_n_forged": 255, "val_n_authentic": 224, "val_auc": 0.981109943977591, "val_ap": 0.9881027604878185, "val_pixel_f1": 0.9010957675038634, "val_pixel_iou": 0.8572917281024638, "val_s": 50, "val_select": 1.838401672080055, "best": true}
+2026-12-07 18:14:55 ep 7 step 1940 (8/276) loss 0.1227 bce 0.0138 dice 0.1088 lr 1.40e-05 0.30 s/step mem 9.2 GB
+2026-12-07 18:14:56 ep 7 step 1950 (18/276) loss 0.1363 bce 0.0171 dice 0.1192 lr 1.36e-05 0.14 s/step mem 9.2 GB
+2026-12-07 18:14:58 ep 7 step 1960 (28/276) loss 0.1326 bce 0.0165 dice 0.1160 lr 1.33e-05 0.18 s/step mem 9.2 GB
+2026-12-07 18:14:59 ep 7 step 1970 (38/276) loss 0.1245 bce 0.0145 dice 0.1100 lr 1.30e-05 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:00 ep 7 step 1980 (48/276) loss 0.1376 bce 0.0170 dice 0.1206 lr 1.27e-05 0.11 s/step mem 9.2 GB
+2026-12-07 18:15:01 ep 7 step 1990 (58/276) loss 0.1337 bce 0.0170 dice 0.1167 lr 1.24e-05 0.13 s/step mem 9.2 GB
+2026-12-07 18:15:03 ep 7 step 2000 (68/276) loss 0.1310 bce 0.0166 dice 0.1144 lr 1.21e-05 0.13 s/step mem 9.2 GB
+2026-12-07 18:15:04 ep 7 step 2010 (78/276) loss 0.1311 bce 0.0175 dice 0.1136 lr 1.18e-05 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:05 ep 7 step 2020 (88/276) loss 0.1369 bce 0.0177 dice 0.1193 lr 1.15e-05 0.13 s/step mem 9.2 GB
+2026-12-07 18:15:06 ep 7 step 2030 (98/276) loss 0.1343 bce 0.0170 dice 0.1173 lr 1.13e-05 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:08 ep 7 step 2040 (108/276) loss 0.1307 bce 0.0167 dice 0.1140 lr 1.10e-05 0.14 s/step mem 9.2 GB
+2026-12-07 18:15:09 ep 7 step 2050 (118/276) loss 0.1340 bce 0.0175 dice 0.1165 lr 1.07e-05 0.14 s/step mem 9.2 GB
+2026-12-07 18:15:11 ep 7 step 2060 (128/276) loss 0.1358 bce 0.0178 dice 0.1180 lr 1.04e-05 0.14 s/step mem 9.2 GB
+2026-12-07 18:15:12 ep 7 step 2070 (138/276) loss 0.1341 bce 0.0174 dice 0.1167 lr 1.01e-05 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:13 ep 7 step 2080 (148/276) loss 0.1344 bce 0.0179 dice 0.1165 lr 9.85e-06 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:14 ep 7 step 2090 (158/276) loss 0.1378 bce 0.0181 dice 0.1197 lr 9.58e-06 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:15 ep 7 step 2100 (168/276) loss 0.1371 bce 0.0181 dice 0.1190 lr 9.31e-06 0.13 s/step mem 9.2 GB
+libpng warning: iCCP: profile 'ICC Profile': 'desc': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'wtpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bkpt': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bXYZ': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmnd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'dmdd': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'vued': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'view': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'lumi': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'meas': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'tech': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'rTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'gTRC': ICC profile tag start not a multiple of 4
+libpng warning: iCCP: profile 'ICC Profile': 'bTRC': ICC profile tag start not a multiple of 4
+2026-12-07 18:15:17 ep 7 step 2110 (178/276) loss 0.1394 bce 0.0187 dice 0.1207 lr 9.05e-06 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:18 ep 7 step 2120 (188/276) loss 0.1407 bce 0.0188 dice 0.1218 lr 8.79e-06 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:19 ep 7 step 2130 (198/276) loss 0.1401 bce 0.0185 dice 0.1216 lr 8.53e-06 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:20 ep 7 step 2140 (208/276) loss 0.1410 bce 0.0184 dice 0.1226 lr 8.27e-06 0.14 s/step mem 9.2 GB
+2026-12-07 18:15:22 ep 7 step 2150 (218/276) loss 0.1448 bce 0.0186 dice 0.1262 lr 8.02e-06 0.15 s/step mem 9.2 GB
+2026-12-07 18:15:23 ep 7 step 2160 (228/276) loss 0.1452 bce 0.0187 dice 0.1265 lr 7.77e-06 0.12 s/step mem 9.2 GB
+2026-12-07 18:15:24 ep 7 step 2170 (238/276) loss 0.1474 bce 0.0194 dice 0.1281 lr 7.53e-06 0.11 s/step mem 9.2 GB
+2026-12-07 18:15:25 ep 7 step 2180 (248/276) loss 0.1473 bce 0.0193 dice 0.1279 lr 7.28e-06 0.11 s/step mem 9.2 GB
+2026-12-07 18:15:26 ep 7 step 2190 (258/276) loss 0.1495 bce 0.0197 dice 0.1298 lr 7.04e-06 0.11 s/step mem 9.2 GB
+2026-12-07 18:15:27 ep 7 step 2200 (268/276) loss 0.1502 bce 0.0196 dice 0.1306 lr 6.81e-06 0.10 s/step mem 9.2 GB
+Traceback (most recent call last):
+  File "/workspace/venv/lib/python3.12/site-packages/huggingface_hub/utils/_http.py", line 869, in hf_raise_for_status
+    response.raise_for_status()
+  File "/workspace/venv/lib/python3.12/site-packages/httpx2/_models.py", line 840, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx2.HTTPStatusError: Client error '429 Too Many Requests' for url 'https://huggingface.co/api/organizations/kernels-community/overview'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/hf_hub.py", line 132, in _check_trust_remote_code
+    info = _get_hf_api().get_organization_overview(publisher)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py", line 89, in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/huggingface_hub/hf_api.py", line 11795, in get_organization_overview
+    hf_raise_for_status(r)
+  File "/workspace/venv/lib/python3.12/site-packages/huggingface_hub/utils/_http.py", line 996, in hf_raise_for_status
+    raise _format(HfHubHTTPError, message, response) from e
+huggingface_hub.errors.HfHubHTTPError: (Request ID: Root=1-6b16f7e9-16a70b7f3decf62724023c14;0bb3ff59-1d89-498d-92ff-bc0eb64c23b1)
+
+429 Too Many Requests: you have reached your 'api' rate limit.
+Retry after 33 seconds (0/500 requests remaining in current 300s window).
+Url: https://huggingface.co/api/organizations/kernels-community/overview.
+We had to rate limit your IP (213.173.107.214). To continue using our service, create a HF account or login to your existing account, and make sure you pass a HF_TOKEN if you're using the API.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/ai-doc-forgery-detection/src/train.py", line 212, in <module>
+    main()
+  File "/workspace/ai-doc-forgery-detection/src/train.py", line 192, in main
+    val = validate(model, val_items, cfg, device)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 120, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/ai-doc-forgery-detection/src/train.py", line 88, in validate
+    model.train()
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 2886, in train
+    module.train(mode)
+  File "/workspace/venv/lib/python3.12/site-packages/transformers/modeling_utils.py", line 5099, in train
+    self.kernels_mode = Mode.INFERENCE if not mode else Mode.TRAINING
+    ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 2066, in __setattr__
+    super().__setattr__(name, value)
+  File "/workspace/venv/lib/python3.12/site-packages/transformers/modeling_utils.py", line 4854, in kernels_mode
+    self.set_use_kernels(value is not None, mode=value)
+  File "/workspace/venv/lib/python3.12/site-packages/transformers/modeling_utils.py", line 3921, in set_use_kernels
+    kernelize(self, device_map=device_map)
+  File "/workspace/venv/lib/python3.12/site-packages/transformers/utils/generic.py", line 341, in wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/transformers/integrations/hub_kernels.py", line 521, in kernelize
+    _kernels_kernelize(model, device=used_device, mode=used_mode, use_fallback=KernelizeFallback.ALL)
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/layer/kernelize.py", line 291, in kernelize
+    kernelize_layer(
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/layer/layer.py", line 690, in kernelize_layer
+    layer = _get_layer_memoize(repo, module_class)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/layer/layer.py", line 822, in _get_layer_memoize
+    layer = repo.load()
+            ^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/layer/layer.py", line 148, in load
+    kernel = get_kernel(
+             ^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/load.py", line 194, in get_kernel
+    return get_kernel_with_resolver(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/load.py", line 114, in get_kernel_with_resolver
+    tree = resolve_kernel_tree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/deps.py", line 115, in resolve_kernel_tree
+    location = resolver.resolve(api=api, backend=backend, kernel=kernel) if resolver else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/resolver.py", line 293, in resolve
+    location = resolver.resolve(api=api, backend=backend, kernel=kernel)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/resolver.py", line 310, in resolve
+    _check_trust_remote_code(
+  File "/workspace/venv/lib/python3.12/site-packages/kernels/_internals/hf_hub.py", line 141, in _check_trust_remote_code
+    raise ValueError(
+ValueError: Kernel repository 'kernels-community/activation' could not verify publisher trust status. Set trust_remote_code=True or add the repository ID to the trust_remote_code allowlist to allow loading kernels from untrusted sources.
+
