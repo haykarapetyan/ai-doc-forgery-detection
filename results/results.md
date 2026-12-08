@@ -14,6 +14,8 @@ All results go here immediately, including negative ones. Each entry: date, conf
 | SegFormer-B2 + degradation aug | 0.985 | 0.846 | 0.813 | 0.417 | 0.698 |
 | SegFormer-B2 + SRM + degradation aug | 0.986 | 0.862 | 0.795 | 0.464 | 0.692 |
 | SegFormer-B2, unverified negatives (ablation) | 0.998 | 0.937 | 0.959 | 0.708 | 0.548 |
+| Ensemble SegFormer-B2 + B2-aug, max of maps | 0.994 | 0.907 | 0.933 | 0.696 | 0.695 |
+| Ensemble SegFormer-B2 + B2-aug, max of scores | 0.994 | 0.907 | 0.932 | 0.696 | 0.694 |
 
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
 ² The v2 paper number uses all 3066 forged + 3066 authentic (train+test), not the test split.
@@ -512,3 +514,66 @@ By source (AUC / IoU):
 | CORD + XFUND | 0.993 / 0.918 | 0.992 / 0.889 | 0.519 / 0.022 | 0.995 / 0.918 | 0.993 / 0.889 | 0.994 / 0.913 | 0.990 / 0.882 |
 
 ¹ baseline = SegFormer-B2 of 2026-12-04 (verified pairs), evaluated on the same unverified negatives.
+
+#### Ensemble of SegFormer-B2 and SegFormer-B2 + aug (max of maps / max of scores)
+
+Model a = `/workspace/checkpoints/segformer_b2/best.pt`, model b = `/workspace/checkpoints/segformer_b2_aug/best.pt`, no retraining. Ensemble map = pixel-wise max of the two probability maps (same sliding window as eval.py). Image score: **max of maps** = top-0.1% mean of the max map; **max of scores** = max of the two models' own scores. Pixel F1 / IoU are from the max map at 0.5 in both variants, so they differ only in AUC / AP. Test negatives: verified pairs; JPEG passes: q 60–95 with the same per-image seed as eval.py. Per-image scores: `results/ensemble_b2_b2aug_*_per_image.csv`.
+
+**max of maps**
+
+| set | images | AUC | AP | pixel F1 | pixel IoU |
+|---|---|---|---|---|---|
+| test_v1 clean | 781 + 623 | 0.994 | 0.996 | 0.946 | 0.907 |
+| test_v1 1× JPEG | 781 + 623 | 0.970 | 0.982 | 0.827 | 0.767 |
+| test_v1 2× JPEG | 781 + 623 | 0.964 | 0.978 | 0.812 | 0.749 |
+| test_v1 3× JPEG | 781 + 623 | 0.964 | 0.978 | 0.805 | 0.740 |
+| test_v2 clean | 613 + 613 | 0.933 | 0.952 | 0.759 | 0.696 |
+| test_v2 1× JPEG | 613 + 613 | 0.711 | 0.757 | 0.280 | 0.243 |
+| test_v2 2× JPEG | 613 + 613 | 0.695 | 0.742 | 0.252 | 0.216 |
+| test_v2 3× JPEG | 613 + 613 | 0.690 | 0.735 | 0.243 | 0.207 |
+
+By source (AUC / IoU):
+
+| source | test_v1 clean | test_v1 1× JPEG | test_v1 2× JPEG | test_v1 3× JPEG | test_v2 clean | test_v2 1× JPEG | test_v2 2× JPEG | test_v2 3× JPEG |
+|---|---|---|---|---|---|---|---|---|
+| CORD (PNG) | 1.000 / 0.908 | 0.958 / 0.719 | 0.938 / 0.700 | 0.937 / 0.688 | 1.000 / 0.888 | 0.833 / 0.358 | 0.805 / 0.326 | 0.806 / 0.313 |
+| XFUND (PNG) | 0.907 / 0.816 | 0.832 / 0.530 | 0.821 / 0.506 | 0.800 / 0.490 | 0.898 / 0.749 | 0.736 / 0.380 | 0.697 / 0.319 | 0.705 / 0.291 |
+| SROIE (JPEG) | 1.000 / 0.947 | 0.989 / 0.858 | 0.990 / 0.842 | 0.990 / 0.840 | 0.972 / 0.707 | 0.771 / 0.351 | 0.742 / 0.315 | 0.756 / 0.303 |
+| WildReceipt (JPEG) | 1.000 / 0.910 | 0.991 / 0.811 | 0.991 / 0.794 | 0.992 / 0.787 | 0.878 / 0.534 | 0.612 / 0.088 | 0.606 / 0.078 | 0.591 / 0.078 |
+| CORD + XFUND | 0.984 / 0.881 | 0.934 / 0.663 | 0.913 / 0.643 | 0.909 / 0.630 | 0.981 / 0.847 | 0.809 / 0.365 | 0.781 / 0.324 | 0.782 / 0.306 |
+
+**max of scores**
+
+| set | images | AUC | AP | pixel F1 | pixel IoU |
+|---|---|---|---|---|---|
+| test_v1 clean | 781 + 623 | 0.994 | 0.995 | 0.946 | 0.907 |
+| test_v1 1× JPEG | 781 + 623 | 0.970 | 0.982 | 0.827 | 0.767 |
+| test_v1 2× JPEG | 781 + 623 | 0.963 | 0.978 | 0.812 | 0.749 |
+| test_v1 3× JPEG | 781 + 623 | 0.964 | 0.978 | 0.805 | 0.740 |
+| test_v2 clean | 613 + 613 | 0.932 | 0.952 | 0.759 | 0.696 |
+| test_v2 1× JPEG | 613 + 613 | 0.711 | 0.757 | 0.280 | 0.243 |
+| test_v2 2× JPEG | 613 + 613 | 0.694 | 0.741 | 0.252 | 0.216 |
+| test_v2 3× JPEG | 613 + 613 | 0.690 | 0.735 | 0.243 | 0.207 |
+
+By source (AUC / IoU):
+
+| source | test_v1 clean | test_v1 1× JPEG | test_v1 2× JPEG | test_v1 3× JPEG | test_v2 clean | test_v2 1× JPEG | test_v2 2× JPEG | test_v2 3× JPEG |
+|---|---|---|---|---|---|---|---|---|
+| CORD (PNG) | 1.000 / 0.908 | 0.958 / 0.719 | 0.937 / 0.700 | 0.936 / 0.688 | 1.000 / 0.888 | 0.834 / 0.358 | 0.805 / 0.326 | 0.806 / 0.313 |
+| XFUND (PNG) | 0.905 / 0.816 | 0.834 / 0.530 | 0.820 / 0.506 | 0.800 / 0.490 | 0.896 / 0.749 | 0.738 / 0.380 | 0.697 / 0.319 | 0.704 / 0.291 |
+| SROIE (JPEG) | 1.000 / 0.947 | 0.989 / 0.858 | 0.990 / 0.842 | 0.990 / 0.840 | 0.970 / 0.707 | 0.769 / 0.351 | 0.737 / 0.315 | 0.758 / 0.303 |
+| WildReceipt (JPEG) | 1.000 / 0.910 | 0.991 / 0.811 | 0.991 / 0.794 | 0.992 / 0.787 | 0.877 / 0.534 | 0.611 / 0.088 | 0.607 / 0.078 | 0.591 / 0.078 |
+| CORD + XFUND | 0.984 / 0.881 | 0.935 / 0.663 | 0.912 / 0.643 | 0.908 / 0.630 | 0.981 / 0.847 | 0.809 / 0.365 | 0.781 / 0.324 | 0.782 / 0.306 |
+
+Single models on the same pass (check against their eval.py runs; AUC / IoU):
+
+| set | model a | model b |
+|---|---|---|
+| test_v1 clean | 0.997 / 0.934 | 0.985 / 0.846 |
+| test_v1 1× JPEG | 0.914 / 0.395 | 0.969 / 0.770 |
+| test_v1 2× JPEG | 0.883 / 0.290 | 0.964 / 0.753 |
+| test_v1 3× JPEG | 0.874 / 0.229 | 0.965 / 0.745 |
+| test_v2 clean | 0.952 / 0.714 | 0.813 / 0.417 |
+| test_v2 1× JPEG | 0.568 / 0.027 | 0.711 / 0.237 |
+| test_v2 2× JPEG | 0.563 / 0.018 | 0.698 / 0.212 |
+| test_v2 3× JPEG | 0.546 / 0.011 | 0.693 / 0.204 |
