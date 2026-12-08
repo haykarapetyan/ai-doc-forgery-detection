@@ -442,3 +442,28 @@ By source (AUC / IoU):
 | CORD + XFUND | 0.968 / 0.806 | 0.928 / 0.689 | 0.914 / 0.669 | 0.908 / 0.655 | 0.953 / 0.736 | 0.821 / 0.449 | 0.802 / 0.413 | 0.796 / 0.396 |
 
 Run after the series by scripts/run_srm.sh (the series skips this step by its time limit, or crashed in it).
+
+#### Run 2 of the series: where and why it stopped (diagnosis of 2026-12-08)
+
+Times in UTC (Yerevan = UTC+4). Sources: `/workspace/logs/series_20261207/{pipeline.out,pipeline.log,finish.log,srm.out,trufor_test_v2_jpeg*.log}`.
+
+| time | event |
+|---|---|
+| 18:38 | run 2 starts (`RESUME=segformer_b2_aug`) |
+| 18:55 | step 1 done, **pushed** (`ab6f2b4`) |
+| 18:55–19:21 | step 2, TruFor 1× JPEG (697 s) and 2× JPEG (709 s): **finished normally** |
+| 19:23 | step 2 results written and committed locally (`963c920`); `git push` starts |
+| 19:23–22:00 | **`git push` hangs for 2 h 37 min** waiting for credentials |
+| 22:00–22:02 | push fails 5 times (`Missing or invalid credentials`, `ECONNREFUSED /tmp/vscode-git-….sock`); `set -e` ends the series in step 2 |
+| 22:02–22:14 | 600 s wait for `notes_done`; `finish_run.sh` commits the error log (`35965b9`), push not verified; `keep_pod` set → pod left up |
+| 22:14–22:37 | `run_srm.sh` trains and evaluates SRM (step 4) normally, commits it locally (`10200c3`); push fails |
+| 22:38–22:40 | `finish_run.sh` commits a second error log (`4fc7b28`), push fails, **stops the pod via API v2 (HTTP 200, EXITED) at 22:40:29**, 4.0 h after the start |
+
+- **Cause.** Git got its GitHub credentials only through the VS Code askpass helper (`GIT_ASKPASS` → IPC socket of the VS Code window). The tmux session had inherited these variables. When the VS Code connection to the pod dropped after 18:55, the first askpass request at 19:23 hung on the dead socket until it timed out (`socket hang up`), and every later request was refused. The push had no timeout, and git had no other credential source. Neither the models nor TruFor were at fault: TruFor 2× JPEG took 12 min, like 1×.
+- **Not run:** only step 3 (unverified-negatives ablation). The series stopped before it, and `run_srm.sh` covers only step 4.
+- **Why GitHub shows only step 1:** commits `963c920` (TruFor after JPEG), `35965b9` (error log), `10200c3` (SRM) and `4fc7b28` (error log) were made, but they stayed in the local repo on the `/workspace` volume. origin stayed at `ab6f2b4`. Both error logs exist; they were not pushed either. They are pushed with this note, and nothing is recomputed: TruFor after 1×/2× JPEG and SRM + aug (sections 2 and 4 above) are final.
+- **The pod stop was intended:** `finish_run.sh` stops the pod after any failure.
+- **Fixes for the next series (`scripts/run_series_20261208.sh`):**
+  - The GitHub credential is cached in memory by `git credential-cache` (10 h), filled once from an interactive push. The series unsets `GIT_ASKPASS` / `VSCODE_GIT_*` and sets `GIT_TERMINAL_PROMPT=0`, so a missing credential fails in seconds instead of hanging.
+  - Every `git push` / `git fetch` runs under `timeout 120`.
+  - Every step has its own time limit (`timeout`). A failed or timed-out step is written to results.md and the series goes on to the next step.
