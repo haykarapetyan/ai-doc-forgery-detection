@@ -13,7 +13,7 @@ All results go here immediately, including negative ones. Each entry: date, conf
 | SegFormer-B2 | 0.997 | 0.934 | 0.952 | 0.714 | 0.563 |
 | SegFormer-B2 + degradation aug | 0.985 | 0.846 | 0.813 | 0.417 | 0.698 |
 | SegFormer-B2 + SRM + degradation aug | 0.986 | 0.862 | 0.795 | 0.464 | 0.692 |
-| SegFormer-B2, unverified negatives (ablation) | | | | | |
+| SegFormer-B2, unverified negatives (ablation) | 0.998 | 0.937 | 0.959 | 0.708 | 0.548 |
 
 ¹ From `dataset_info.json` / README of AIForge-Doc v1 and v2. **The initial project plan listed TruFor IoU = 0.020 — that is DocTamper's number; TruFor is 0.358** (F1 0.434, pixel-AUC 0.916).
 ² The v2 paper number uses all 3066 forged + 3066 authentic (train+test), not the test split.
@@ -485,3 +485,30 @@ Times in UTC (Yerevan = UTC+4). Sources: `/workspace/logs/series_20261207/{pipel
 - **Cause.** All three steps failed within a second with exit 125: GNU `timeout` takes one number with one suffix, so the limits `2h30m` / `1h30m` were rejected (`invalid time interval`). Nothing was trained or evaluated. Step a was skipped correctly (already done). The pushes and the pod stop (API v2, HTTP 200) worked.
 - **Fix.** Limits are now `150m` / `90m` (checked with `bash -n` and `timeout 1m true`). `STEPS` selects the steps. Git credentials now come from `gh auth git-credential`; a dry-run push works with VS Code askpass switched off.
 - **Run 2:** only steps b (unverified-negatives ablation) and d (ensemble). Steps a and c are already in this file.
+
+#### Ablation: unverified negatives instead of verified pairs (no augmentations)
+
+Config `configs/segformer_b2_unverified.yaml`: backbone nvidia/mit-b2, SRM branch off, degradation augmentations off, train negatives `authentic_unverified`, val negatives `authentic_unverified`. 10 epochs, seed 42. Best checkpoint by val auc+iou = epoch 9 (val AUC 0.995, IoU 0.948). Test negatives: verified pairs (`authentic`) unless the set name says otherwise. JPEG passes: q 60–95 with a per-image seed, the same for every model.
+Per-image scores and the training curve: `results/segformer_b2_unverified_*`, `results/segformer_b2_unverified_summary.md`.
+
+| set | images | AUC | AP | pixel F1 | pixel IoU |
+|---|---|---|---|---|---|
+| test_v1 clean | 781 + 623 | 0.998 | 0.998 | 0.963 | 0.937 |
+| test_v2 clean | 613 + 613 | 0.959 | 0.971 | 0.762 | 0.708 |
+| test_v2 2× JPEG | 613 + 613 | 0.548 | 0.578 | 0.027 | 0.021 |
+| test_v1, official negatives | 781 + 812 | 0.998 | 0.999 | 0.963 | 0.937 |
+| test_v2, v1-proxy negatives | 613 + 504 | 0.957 | 0.974 | 0.762 | 0.708 |
+| baseline¹: test_v1, official negatives | 781 + 812 | 0.998 | 0.998 | 0.962 | 0.934 |
+| baseline¹: test_v2, v1-proxy negatives | 613 + 504 | 0.950 | 0.970 | 0.770 | 0.714 |
+
+By source (AUC / IoU):
+
+| source | test_v1 clean | test_v2 clean | test_v2 2× JPEG | test_v1, official negatives | test_v2, v1-proxy negatives | baseline¹: test_v1, official negatives | baseline¹: test_v2, v1-proxy negatives |
+|---|---|---|---|---|---|---|---|
+| CORD (PNG) | 1.000 / 0.928 | 1.000 / 0.912 | 0.529 / 0.031 | 1.000 / 0.928 | 1.000 / 0.912 | 1.000 / 0.924 | 1.000 / 0.907 |
+| XFUND (PNG) | 0.978 / 0.895 | 0.977 / 0.836 | 0.487 / 0.001 | 0.988 / 0.895 | 0.983 / 0.836 | 0.987 / 0.884 | 0.976 / 0.820 |
+| SROIE (JPEG) | 1.000 / 0.968 | 0.989 / 0.727 | 0.608 / 0.031 | — / 0.968 | — / 0.727 | — / 0.968 | — / 0.710 |
+| WildReceipt (JPEG) | 1.000 / 0.937 | 0.921 / 0.514 | 0.564 / 0.018 | 1.000 / 0.937 | 0.935 / 0.514 | 1.000 / 0.936 | 0.939 / 0.538 |
+| CORD + XFUND | 0.993 / 0.918 | 0.992 / 0.889 | 0.519 / 0.022 | 0.995 / 0.918 | 0.993 / 0.889 | 0.994 / 0.913 | 0.990 / 0.882 |
+
+¹ baseline = SegFormer-B2 of 2026-12-04 (verified pairs), evaluated on the same unverified negatives.

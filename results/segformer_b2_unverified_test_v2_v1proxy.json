@@ -1,0 +1,67 @@
+{
+ "ckpt": "/workspace/checkpoints/segformer_b2_unverified/best.pt",
+ "split": "test_v2",
+ "negatives": "authentic_v1_proxy",
+ "results": {
+  "jpeg0": {
+   "n_forged": 613,
+   "n_authentic": 504,
+   "auc": 0.9568767963955566,
+   "ap": 0.973672607952909,
+   "pixel_f1": 0.7615105231313697,
+   "pixel_iou": 0.7081675667068933,
+   "seconds": 50.2,
+   "by_source": {
+    "all": {
+     "n_forged": 613,
+     "n_authentic": 504,
+     "auc": 0.9568767963955566,
+     "ap": 0.973672607952909,
+     "pixel_f1": 0.7615105231313697,
+     "pixel_iou": 0.7081675667068933
+    },
+    "cord": {
+     "n_forged": 197,
+     "n_authentic": 154,
+     "auc": 0.9995714944953523,
+     "ap": 0.9996717638676073,
+     "pixel_f1": 0.9488027544751153,
+     "pixel_iou": 0.911675748477264
+    },
+    "xfund": {
+     "n_forged": 83,
+     "n_authentic": 65,
+     "auc": 0.983132530120482,
+     "ap": 0.9889857156513272,
+     "pixel_f1": 0.8870384143369594,
+     "pixel_iou": 0.8362451619672976
+    },
+    "sroie": {
+     "n_forged": 66,
+     "n_authentic": 0,
+     "auc": null,
+     "ap": null,
+     "pixel_f1": 0.7905600910050499,
+     "pixel_iou": 0.7265830105576009
+    },
+    "wildreceipt": {
+     "n_forged": 267,
+     "n_authentic": 10,
+     "auc": 0.9348314606741573,
+     "ap": 0.9973927942491105,
+     "pixel_f1": 0.5771185530023633,
+     "pixel_iou": 0.5136470741618623
+    },
+    "png_sources (cord+xfund)": {
+     "n_forged": 280,
+     "n_authentic": 219,
+     "auc": 0.9927429876060012,
+     "ap": 0.9946634583655872,
+     "pixel_f1": 0.9304940393627333,
+     "pixel_iou": 0.8893159674760953
+    },
+    "unknown_source": 275
+   }
+  }
+ }
+}
