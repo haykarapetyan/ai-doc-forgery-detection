@@ -9,7 +9,7 @@
 #
 #   bash scripts/run_series_20261208.sh 2>&1 | tee -a /workspace/logs/series_20261208/pipeline.out
 #
-# Git credentials: from `git credential-cache` (filled by one interactive push before the start). VS Code askpass
+# Git credentials: `gh auth git-credential` (gh auth setup-git, in ~/.gitconfig), credential-cache as a fallback. VS Code askpass
 # is switched off here: when the VS Code window disconnects it hangs every push (series of 2026-12-07).
 set -uo pipefail
 
@@ -17,7 +17,7 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 cd "$REPO"
 source /workspace/venv/bin/activate
 export USE_HUB_KERNELS=NO HF_HUB_OFFLINE=1          # no HF Hub access at run time (see run_series.sh)
-unset GIT_ASKPASS VSCODE_GIT_ASKPASS_NODE VSCODE_GIT_ASKPASS_MAIN VSCODE_GIT_ASKPASS_EXTRA_ARGS VSCODE_GIT_IPC_HANDLE
+unset GIT_ASKPASS VSCODE_IPC_HOOK_CLI VSCODE_GIT_ASKPASS_NODE VSCODE_GIT_ASKPASS_MAIN VSCODE_GIT_ASKPASS_EXTRA_ARGS VSCODE_GIT_IPC_HANDLE
 export GIT_TERMINAL_PROMPT=0                         # no credential -> fail at once, never wait for input
 NAME=series_20261208
 LOG_DIR=/workspace/logs/$NAME
@@ -137,8 +137,11 @@ trap on_exit EXIT
 T0=$(date +%s)
 step "start, pod ${RUNPOD_POD_ID:-?}"
 # step : time limit (expected time)   a: ~25 min if run; b: ~45 min; c: ~25 min if run; d: ~30 min
-for spec in a:1h b:2h30m c:1h30m d:1h30m; do
-    s=${spec%%:*} lim=${spec#*:}
+# `timeout` takes ONE number with one suffix (150m, not 2h30m: that fails at once with exit 125).
+# STEPS selects the steps to run, e.g. STEPS="b d" (default: all).
+declare -A LIMIT=([a]=60m [b]=150m [c]=90m [d]=90m)
+for s in ${STEPS:-a b c d}; do
+    lim=${LIMIT[$s]}
     t=$(date +%s)
     timeout -k 60 "$lim" bash "$0" --step "$s"; rc=$?
     dt=$(python -c "print(f'{($(date +%s) - $t) / 60:.0f}')")

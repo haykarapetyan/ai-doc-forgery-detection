@@ -479,3 +479,9 @@ Times in UTC (Yerevan = UTC+4). Sources: `/workspace/logs/series_20261207/{pipel
 #### Series 2026-12-08, step d: failed (exit 125)
 
 2026-12-08 18:28 UTC, after 0 min. Log: /workspace/logs/series_20261208/ (tail in results/series_20261208_failure_*.log).
+
+#### Series 2026-12-08, run 1: diagnosis
+
+- **Cause.** All three steps failed within a second with exit 125: GNU `timeout` takes one number with one suffix, so the limits `2h30m` / `1h30m` were rejected (`invalid time interval`). Nothing was trained or evaluated. Step a was skipped correctly (already done). The pushes and the pod stop (API v2, HTTP 200) worked.
+- **Fix.** Limits are now `150m` / `90m` (checked with `bash -n` and `timeout 1m true`). `STEPS` selects the steps. Git credentials now come from `gh auth git-credential`; a dry-run push works with VS Code askpass switched off.
+- **Run 2:** only steps b (unverified-negatives ablation) and d (ensemble). Steps a and c are already in this file.
