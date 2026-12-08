@@ -475,3 +475,7 @@ Times in UTC (Yerevan = UTC+4). Sources: `/workspace/logs/series_20261207/{pipel
 #### Series 2026-12-08, step c: failed (exit 125)
 
 2026-12-08 18:28 UTC, after 0 min. Log: /workspace/logs/series_20261208/ (tail in results/series_20261208_failure_*.log).
+
+#### Series 2026-12-08, step d: failed (exit 125)
+
+2026-12-08 18:28 UTC, after 0 min. Log: /workspace/logs/series_20261208/ (tail in results/series_20261208_failure_*.log).
