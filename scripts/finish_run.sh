@@ -21,8 +21,9 @@ say() { echo "$(date '+%F %T') [finish] $*" | tee -a "$LOG"; }
 
 push_and_verify() {
     for i in 1 2 3 4 5; do
-        git push -q origin HEAD 2>>"$LOG" || true
-        if git fetch -q origin 2>>"$LOG" && [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ]; then
+        # timeouts: a push waiting for credentials hung for 2.5 h on 2026-12-07
+        GIT_TERMINAL_PROMPT=0 timeout 120 git push -q origin HEAD 2>>"$LOG" || true
+        if GIT_TERMINAL_PROMPT=0 timeout 120 git fetch -q origin 2>>"$LOG" && [ "$(git rev-parse HEAD)" = "$(git rev-parse '@{u}')" ]; then
             say "push verified: origin is at $(git rev-parse --short HEAD)"; return 0
         fi
         say "push not verified (try $i), retrying in 20 s"; sleep 20
