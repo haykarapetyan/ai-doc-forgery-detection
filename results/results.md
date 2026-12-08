@@ -467,3 +467,7 @@ Times in UTC (Yerevan = UTC+4). Sources: `/workspace/logs/series_20261207/{pipel
   - The GitHub credential is cached in memory by `git credential-cache` (10 h), filled once from an interactive push. The series unsets `GIT_ASKPASS` / `VSCODE_GIT_*` and sets `GIT_TERMINAL_PROMPT=0`, so a missing credential fails in seconds instead of hanging.
   - Every `git push` / `git fetch` runs under `timeout 120`.
   - Every step has its own time limit (`timeout`). A failed or timed-out step is written to results.md and the series goes on to the next step.
+
+#### Series 2026-12-08, step b: failed (exit 125)
+
+2026-12-08 18:27 UTC, after 0 min. Log: /workspace/logs/series_20261208/ (tail in results/series_20261208_failure_*.log).
