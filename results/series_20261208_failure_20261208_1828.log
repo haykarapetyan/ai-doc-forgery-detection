@@ -1,0 +1,33 @@
+===== /workspace/logs/series_20261208/pipeline.out (last 150 lines)
+2026-12-08 18:27:59 [series] start, pod us50dc2oua1g49
+2026-12-08 18:27:59 [series] a: TruFor after 1x/2x JPEG already computed and committed (963c920): skipped
+2026-12-08 18:27:59 [series] step a done (0 min)
+timeout: invalid time interval ‘2h30m’
+Try 'timeout --help' for more information.
+2026-12-08 18:27:59 [series] ERROR: step b failed (exit 125)
+2026-12-08 18:28:03 [series] pushed
+timeout: invalid time interval ‘1h30m’
+Try 'timeout --help' for more information.
+2026-12-08 18:28:03 [series] ERROR: step c failed (exit 125)
+2026-12-08 18:28:06 [series] pushed
+timeout: invalid time interval ‘1h30m’
+Try 'timeout --help' for more information.
+2026-12-08 18:28:07 [series] ERROR: step d failed (exit 125)
+2026-12-08 18:28:10 [series] pushed
+2026-12-08 18:28:10 [series] ALL_DONE (0.00 h)
+2026-12-08 18:28:10 [series] series end, status=fail, failed: b c d 
+2026-12-08 18:28:10 [finish] status=fail name=series_20261208
+
+===== /workspace/logs/series_20261208/pipeline.log (last 150 lines)
+2026-12-08 18:27:59 [series] start, pod us50dc2oua1g49
+2026-12-08 18:27:59 [series] a: TruFor after 1x/2x JPEG already computed and committed (963c920): skipped
+2026-12-08 18:27:59 [series] step a done (0 min)
+2026-12-08 18:27:59 [series] ERROR: step b failed (exit 125)
+2026-12-08 18:28:03 [series] pushed
+2026-12-08 18:28:03 [series] ERROR: step c failed (exit 125)
+2026-12-08 18:28:06 [series] pushed
+2026-12-08 18:28:07 [series] ERROR: step d failed (exit 125)
+2026-12-08 18:28:10 [series] pushed
+2026-12-08 18:28:10 [series] ALL_DONE (0.00 h)
+2026-12-08 18:28:10 [series] series end, status=fail, failed: b c d 
+
