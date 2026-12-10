@@ -577,3 +577,32 @@ Single models on the same pass (check against their eval.py runs; AUC / IoU):
 | test_v2 1× JPEG | 0.568 / 0.027 | 0.711 / 0.237 |
 | test_v2 2× JPEG | 0.563 / 0.018 | 0.698 / 0.212 |
 | test_v2 3× JPEG | 0.546 / 0.011 | 0.693 / 0.204 |
+
+
+### 2026-12-10 — Final materials and WildReceipt error analysis
+
+No training and no new evaluation runs: everything comes from the saved per-image CSVs, except the example figures (ensemble inference on 17 test_v2 images, 1.5 min on the 4090; the recomputed IoUs match the saved CSVs exactly). Scripts: `src/final_report.py` (tables, figures, error analysis), `src/final_examples.py` (examples). Output in `results/final/`:
+
+- `main_table.md` / `.csv`: TruFor zero-shot, SegFormer-B2, B2 + aug, B2 + SRM + aug, ensemble × test_v1 / test_v2 × clean / 1 / 2 / 3 JPEG passes (AUC / IoU). B2 and B2 + aug at every JPEG level come from the ensemble pass, which re-runs both models with the same per-image qualities. TruFor exists only for test_v1 clean and test_v2 clean / 1× / 2× (not run: test_v1 after JPEG, test_v2 3×). TruFor test_v1 is restricted to the same 781 + 623 images (0.694 / 0.334).
+- `degradation_test_v2.png`: AUC and IoU on test_v2 vs number of JPEG passes.
+- `by_source_test_v2.png`: IoU on test_v2 by source, clean and after 2× JPEG (TruFor, B2, B2 + aug, ensemble).
+- `ablation_unverified.md`: the unverified-negatives ablation in one table. Verified and unverified negatives give the same model (±0.01 AUC, ±0.006 IoU on every test set, including the unverified test negatives). The decoder shortcut was not learned.
+- `error_analysis.md` + `err_*.png/.csv`: WildReceipt error analysis, for model B (= B2 + aug) and the ensemble, clean and after 2× JPEG.
+- `examples/`: ensemble on test_v2, best / median / worst clean IoU per source plus 5 more of the worst WildReceipt cases, each clean and after 2× JPEG (`index.json` says why each was picked).
+
+Key numbers of the error analysis (test_v2 unless stated; B / ensemble):
+
+| | B | ensemble |
+|---|---|---|
+| WildReceipt IoU, clean / 2× JPEG | 0.141 / 0.073 | 0.534 / 0.078 |
+| WildReceipt IoU by bbox height <15 / 20–30 / ≥45 px, clean | 0.01 / 0.20 / 0.69 | 0.16 / 0.78 / 0.92 |
+| WildReceipt: IoU < 0.1 with score < 0.5 (missed) / with score ≥ 0.5 (flagged, wrong place), clean | 74% / 3% | 26% / 2% |
+| same, after 2× JPEG | 84% / 5% | 82% / 6% |
+| WildReceipt test_v1, bbox height < 15 px, clean | 0.81 | 0.85 |
+| WildReceipt test_v1 raw → size-matched to v2 → test_v2, clean | 0.864 → 0.847 → 0.141 | 0.910 → 0.899 → 0.533 |
+| Same spec (same document, field and new value; Gemini in v1 vs GPT-Image-2 in v2), WildReceipt, 46 pairs, clean | 0.858 vs 0.147 | 0.907 vs 0.477 |
+| TruFor, WildReceipt, bbox height < 15 / 15–20 px, clean | 0.20 / 0.35 | (ensemble 0.16 / 0.55) |
+
+#### Conclusion of the error analysis
+
+WildReceipt is the weakest source on test_v2 because of the generator, with field size as an amplifier. Size by itself is not the cause: on test_v1 (Gemini) the same models localise WildReceipt fields under 15 px with IoU 0.81–0.85, matching the v1 set to the v2 size distribution explains only 1–3% of the v1–v2 gap, and on 46 identical WildReceipt specs (same receipt, field and new value) B drops from 0.86 to 0.15 when the edit is made by GPT-Image-2. Within test_v2, however, IoU rises steeply with field height and image resolution (ensemble, clean: 0.16 below 15 px, 0.78 at 20–30 px, 0.92 at ≥45 px; Spearman ρ = +0.81), and WildReceipt has the smallest fields and images of all sources (median 18 px, 0.15 MP). So the unseen generator's trace is weaker and needs more pixels to be seen. The failures are almost always misses, not misplaced masks: only 2–6% of WildReceipt forgeries are flagged (score ≥ 0.5) with the field in the wrong place, against 26–84% that are missed outright, and a clean flagged document has its field localised (IoU ≥ 0.1) in 90% (B) and 97% (ensemble) of cases. The augmented model B pays for its JPEG robustness on exactly these cases (clean WildReceipt IoU 0.14 vs 0.54 for plain B2), which is why the ensemble keeps the plain model; after 2× JPEG both are at ~0.08, while the size-matched v1 level stays at 0.79. TruFor, which reads the JPEG grid rather than the generator's trace, beats the ensemble only on the smallest WildReceipt fields (< 15 px: 0.20 vs 0.16), and it collapses after JPEG re-compression as well (0.03).
