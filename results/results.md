@@ -606,3 +606,48 @@ Key numbers of the error analysis (test_v2 unless stated; B / ensemble):
 #### Conclusion of the error analysis
 
 WildReceipt is the weakest source on test_v2 because of the generator, with field size as an amplifier. Size by itself is not the cause: on test_v1 (Gemini) the same models localise WildReceipt fields under 15 px with IoU 0.81–0.85, matching the v1 set to the v2 size distribution explains only 1–3% of the v1–v2 gap, and on 46 identical WildReceipt specs (same receipt, field and new value) B drops from 0.86 to 0.15 when the edit is made by GPT-Image-2. Within test_v2, however, IoU rises steeply with field height and image resolution (ensemble, clean: 0.16 below 15 px, 0.78 at 20–30 px, 0.92 at ≥45 px; Spearman ρ = +0.81), and WildReceipt has the smallest fields and images of all sources (median 18 px, 0.15 MP). So the unseen generator's trace is weaker and needs more pixels to be seen. The failures are almost always misses, not misplaced masks: only 2–6% of WildReceipt forgeries are flagged (score ≥ 0.5) with the field in the wrong place, against 26–84% that are missed outright, and a clean flagged document has its field localised (IoU ≥ 0.1) in 90% (B) and 97% (ensemble) of cases. The augmented model B pays for its JPEG robustness on exactly these cases (clean WildReceipt IoU 0.14 vs 0.54 for plain B2), which is why the ensemble keeps the plain model; after 2× JPEG both are at ~0.08, while the size-matched v1 level stays at 0.79. TruFor, which reads the JPEG grid rather than the generator's trace, beats the ensemble only on the smallest WildReceipt fields (< 15 px: 0.20 vs 0.16), and it collapses after JPEG re-compression as well (0.03).
+
+### 2026-12-13 — Gradio demo, inference time, bootstrap confidence intervals
+
+**Demo** (`app/app.py`, run instructions in README). Ensemble of model A = SegFormer-B2 (`models/segformer_b2.pt`) and model B = B2 + aug (`models/segformer_b2_aug.pt`), with the inference functions of `src/eval.py` imported, not re-implemented: sliding window 512 / stride 384, pixel-wise max of the two maps, image score = top-0.1% mean, threshold 0.5. Optional 0–3 JPEG passes at a fixed quality (60–95, default 75) before inference; the re-compressed image is what is shown. The upload reaches the model as the original file (Gradio `type="filepath"`, no re-encoding), and the output images are PNG (Gradio's default WebP is lossy). Checkpoints are the RunPod `best.pt` files (sha256 in `scripts/download_weights.py`), published as assets of GitHub release v1.0.
+
+Check on the 4 demo examples (`demo/examples/`, all test_v2), RTX 4050 laptop, fp16 autocast as in eval.py; "2× eval" = the per-image qualities of eval.py (seed 0), "2× q75" = the demo default:
+
+| example | clean: score / IoU | 2× eval: score / IoU | 2× q75: score / IoU | saved in results/final (clean → 2×) |
+|---|---|---|---|---|
+| CORD 000000142 (best CORD) | 1.000 / 0.982 | 0.704 / 0.592 | 0.384 / 0.000 | 1.0 / 0.982 → 0.704 / 0.593 |
+| WildReceipt 000000365 (median, = examples/10_*) | 1.000 / 0.703 | 0.001 / 0.000 | 0.000 / 0.000 | 1.0 / 0.703 → 0.001 / 0.0 |
+| WildReceipt 000000404 (worst) | 0.002 / 0.000 | 0.002 / 0.000 | 0.002 / 0.000 | 0.002 / 0.0 → 0.002 / 0.0 |
+| WildReceipt authentic 000000365 (verified pair of the median one) | 0.000 | 0.000 | 0.000 | 0.00046 (clean) |
+
+All match the saved per-image CSVs. On CPU (fp32) the numbers agree to ±0.004 IoU. Note that the CORD example keeps its field after 2 passes at q 85 / 81 (the eval.py draw) but loses it after 2 passes at q 75: the JPEG robustness depends strongly on the quality, which the demo slider shows.
+
+**Inference time per image** (both models + max, without model loading; median of 3 runs on GPU after warm-up, 1 run on CPU):
+
+| image | RTX 4050 laptop (6 GB), fp16 | Core Ultra 9 185H, 16 threads, fp32 |
+|---|---|---|
+| WildReceipt, 338×450 (0.15 MP, 1 window) | 0.17 s | 1.3 s |
+| WildReceipt, 360×749 (0.27 MP, 2 windows) | 0.17–0.23 s | 2.3 s |
+| CORD, 1152×1728 (2.0 MP) | 1.0 s | 15 s |
+| CORD, 3024×4032 (12.2 MP) | 6.0 s | 61 s |
+
+Loading both checkpoints: 3–4 s. Through the Gradio UI the first request adds ~1.5 s (warm-up).
+
+**Bootstrap** (`src/bootstrap.py` → `results/final/bootstrap.md`, `bootstrap_ci.csv`; CI columns in `main_table.md`). Paired bootstrap over test documents (doc_id from the pixel-based grouping, 772 documents in test_v1, 611 in test_v2), 1000 resamples, seed 0; a document enters with all its images (forgery and verified negative together). From the saved per-image CSVs, no inference. Key intervals (95%):
+
+| | clean | 2× JPEG |
+|---|---|---|
+| test_v2 AUC, ensemble | 0.933 [0.916, 0.945] | 0.695 [0.672, 0.718] |
+| test_v2 AUC, B | 0.813 [0.792, 0.832] | 0.698 [0.675, 0.720] |
+| test_v2 IoU, ensemble | 0.696 [0.670, 0.719] | 0.216 [0.190, 0.242] |
+| test_v2 IoU, B | 0.417 [0.384, 0.448] | 0.212 [0.187, 0.238] |
+| test_v2 B − TruFor, ΔAUC / ΔIoU | +0.189 [0.159, 0.217] / +0.193 [0.150, 0.237] | +0.189 [0.164, 0.213] / +0.193 [0.167, 0.219] |
+| test_v2 ensemble − B, ΔAUC / ΔIoU | +0.120 [0.103, 0.137] / +0.279 [0.252, 0.303] | −0.003 [−0.009, 0.003] / +0.004 [0.000, 0.009] |
+| test_v2 A − B, ΔAUC / ΔIoU | +0.139 [0.121, 0.158] / +0.297 [0.270, 0.321] | −0.134 [−0.163, −0.105] / −0.194 [−0.219, −0.167] |
+| test_v1 ensemble − B, ΔAUC / ΔIoU | +0.009 [0.005, 0.015] / +0.061 [0.050, 0.072] | −0.000 [−0.002, 0.001] / −0.004 [−0.007, −0.002] |
+
+Reading: B beats TruFor on test_v2 with intervals far from zero, clean and after 2× JPEG. After 2× JPEG the ensemble is indistinguishable from B (AUC interval contains 0; IoU differs by under 0.01), so its gain is on clean images only; the plain model A is clearly worse than B after JPEG. Test-set noise on test_v2 is about ±0.02 AUC and ±0.03 IoU.
+
+**Not estimated: the spread over training seeds.** Every model was trained once (one run, seed 42), so the intervals cover the test sample only; a second seed could move the numbers by as much or more, especially after JPEG. Differences between models that are below ~0.03 (e.g. the AUC of B vs B2 + SRM + aug after 2× JPEG, 0.698 vs 0.692) should not be read as a ranking.
+
+**Also fixed today.** `src/final_examples.py`: the third panel is titled "model prediction (heatmap)" and the figure title says "green contour = true forged field", so the contour is not mistaken for a prediction; figures regenerated on the laptop (IoU equal to the saved CSVs within 0.005, fp16 on another GPU). `src/final_report.py` and `src/final_examples.py` now write their text files as UTF-8 (on Windows the default encoding garbled "×" and "–").

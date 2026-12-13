@@ -1,8 +1,10 @@
 # Data (downloaded from HF, never committed)
 data/*
 !data/splits.json
+!data/pairs.csv
 
-# Checkpoints and model weights
+# Checkpoints and model weights (published as GitHub release assets, scripts/download_weights.py)
+models/
 checkpoints/
 weights/
 *.pt
