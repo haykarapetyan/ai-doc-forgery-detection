@@ -34,7 +34,8 @@ paths in the comments.
 git clone https://github.com/haykarapetyan/ai-doc-forgery-detection.git
 cd ai-doc-forgery-detection
 py -3.12 -m venv .venv                 # Linux/macOS: python3.12 -m venv .venv
-.venv\Scripts\activate                 # Linux/macOS: source .venv/bin/activate
+.venv\Scripts\activate                 # cmd. PowerShell: .venv\Scripts\Activate.ps1 ; Git Bash: source .venv/Scripts/activate
+                                       # Linux/macOS: source .venv/bin/activate
 python -m pip install --upgrade pip
 # PyTorch first, with the wheel that matches your machine:
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu134   # NVIDIA GPU (cu124 for older drivers)
@@ -42,7 +43,9 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu134
 pip install -r requirements.txt
 ```
 
-All commands below are run from the repository root with the venv active.
+All commands below are run from the repository root with the venv active. If PowerShell refuses to run
+`Activate.ps1` ("running scripts is disabled"), allow it for the current window only:
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`.
 
 ### 2. Model weights
 
@@ -62,6 +65,7 @@ GitHub CLI (`gh auth login`). Alternatively download both files from the release
 | `models/segformer_b2_aug.pt` | B = SegFormer-B2 + degradation augmentations | `configs/segformer_b2_aug.yaml` |
 
 The first model load also fetches the `nvidia/mit-b2` config from the Hugging Face Hub (a few KB, no token needed).
+On Windows `huggingface_hub` may warn that symlinks are not supported; the warning is harmless.
 
 ## Demo
 
@@ -121,7 +125,7 @@ Notes:
 ## Evaluation
 
 ```bash
-# one model, quick check on 40 random test_v2 images, clean and after 2 JPEG passes (q 60-95):
+# one model, quick check on 40 random test_v2 images, clean and after 2 JPEG passes (q 60-95); ~2 min on a laptop GPU:
 python src/eval.py --ckpt models/segformer_b2_aug.pt --no-noise --split test_v2 --limit 40 --jpeg 0 2
 # the ensemble (A + B), full test_v2, all JPEG levels (~1.5 min per level on a 4090):
 python src/eval_ensemble.py --ckpt-a models/segformer_b2.pt --ckpt-b models/segformer_b2_aug.pt \
@@ -136,6 +140,9 @@ python src/final_report.py     # results/final: main table, degradation and per-
 python src/bootstrap.py        # results/final/bootstrap.md: 95% CIs, paired bootstrap over documents
 python src/final_examples.py   # results/final/examples: example figures (needs the test images and weights)
 ```
+
+The markdown and CSV outputs of `final_report.py` and `bootstrap.py` are reproduced byte for byte; the PNG figures
+may differ in bytes with another matplotlib version.
 
 Details are in [results/results.md](results/results.md).
 
