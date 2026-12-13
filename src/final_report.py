@@ -80,21 +80,33 @@ def summary(d: pd.DataFrame) -> pd.Series:
 def main_table(runs):
     t = runs.groupby(["model", "split", "jpeg"]).apply(summary, include_groups=False).reset_index()
     t.to_csv(OUT / "main_table.csv", index=False, float_format="%.4f")
+    # 95% intervals from the document bootstrap (src/bootstrap.py), if it has been run
+    ci_file = OUT / "bootstrap_ci.csv"
+    ci = pd.read_csv(ci_file) if ci_file.exists() else None
+    ci_cols = (0, 2) if ci is not None else ()
     lines = ["# Main table: AUC / pixel IoU, clean and after n JPEG passes (q 60–95, same per-image qualities for all models)", ""]
     for split, n_txt in (("test_v1", "781 forged + 623 verified authentic"), ("test_v2", "613 forged + 613 verified authentic")):
-        lines += [f"## {split} ({n_txt})", "", "| model | clean | 1× JPEG | 2× JPEG | 3× JPEG |", "|---|---|---|---|---|"]
+        head = ["model", "clean", "1× JPEG", "2× JPEG", "3× JPEG"] + [f"95% CI {'clean' if n == 0 else '2× JPEG'}" for n in ci_cols]
+        lines += [f"## {split} ({n_txt})", "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
         for m, (name, *_ ) in MODELS.items():
             cells = []
             for n in range(4):
                 r = t[(t.model == m) & (t.split == split) & (t.jpeg == n)]
                 cells.append(f"{r.auc.iloc[0]:.3f} / {r.iou.iloc[0]:.3f}" if len(r) else "not run")
+            for n in ci_cols:
+                r = ci[(ci.kind == "model") & (ci.model == m) & (ci.split == split) & (ci.jpeg == n)]
+                cells.append(f"[{r.auc_lo.iloc[0]:.3f}, {r.auc_hi.iloc[0]:.3f}] / [{r.iou_lo.iloc[0]:.3f}, {r.iou_hi.iloc[0]:.3f}]"
+                             if len(r) else "—")
             lines.append(f"| {name} | " + " | ".join(cells) + " |")
         lines.append("")
     lines += ["Ensemble = pixel-wise max of the B2 and B2 + aug maps, image score = top-0.1% mean of the max map.",
               "TruFor was not run on test_v1 after JPEG, nor on test_v2 after 3× JPEG.",
               "TruFor is restricted to the same images as our models (test_v1 after the v1.0.1 removals). "
               "All numbers are recomputed from the per-image CSVs."]
-    (OUT / "main_table.md").write_text("\n".join(lines) + "\n")
+    if ci is not None:
+        lines += ["", "95% CI: paired bootstrap over test documents (1000 resamples, seed 0), AUC / IoU; see bootstrap.md. "
+                  "Test-set noise only: each model was trained once, training-seed variance is not included."]
+    (OUT / "main_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return t
 
 
@@ -170,7 +182,7 @@ def ablation():
               "difference is spread over the whole page. Verified pairs remain the cleaner protocol (they rule the shortcut out by "
               "construction), but they are not what makes the model work. Neither variant survives JPEG re-compression "
               "(2× JPEG: AUC ~0.55); only the degradation augmentations fix that."]
-    (OUT / "ablation_unverified.md").write_text("\n".join(lines) + "\n")
+    (OUT / "ablation_unverified.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 # ---------------------------------------------------------------- 2: error analysis
@@ -402,7 +414,7 @@ def error_analysis(runs, feat):
             vals.append((len(d), d.iou.mean()))
         md.append(f"| {lab} | {vals[0][0]} | " + " | ".join(f"{v[1]:.2f}" for v in vals) + " |")
     md.append("")
-    (OUT / "error_analysis.md").write_text("\n".join(md) + "\n")
+    (OUT / "error_analysis.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
 
 def main():
@@ -414,7 +426,7 @@ def main():
     plot_by_source(runs)
     ablation()
     error_analysis(runs, forgery_features())
-    print((OUT / "main_table.md").read_text())
+    print((OUT / "main_table.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
