@@ -4,10 +4,12 @@ Selection (from results/ensemble_b2_b2aug_test_v2_jpeg0_per_image.csv, forged im
 - per source: best, median and worst clean IoU (ties broken by the larger field, i.e. the least size-explained case);
 - WildReceipt: the 5 worst clean IoU (same tie-break), excluding the one already chosen as "worst".
 Each figure: 2 rows (clean / 2x JPEG with the same per-image qualities as eval.py) x 3 panels
-(input crop at native resolution, true mask, ensemble map over the input). IoU is recomputed and
+(input crop at native resolution, true mask, model prediction = ensemble heatmap over the input; the green
+contour on it is the true forged field, not a prediction). IoU is recomputed and
 checked against the saved per-image CSVs.
 
-    python src/final_examples.py --out results/final/examples
+    python src/final_examples.py --out results/final/examples                 # weights in models/
+    python src/final_examples.py --ckpt-a /workspace/checkpoints/segformer_b2/best.pt --ckpt-b ...
 """
 
 import argparse
@@ -30,8 +32,8 @@ from dataset import jpeg_chain, read_mask, read_rgb  # noqa: E402
 from eval import load_model, pixel_f1_iou, predict_map  # noqa: E402
 from model import image_score  # noqa: E402
 
-CKPT_A = "/workspace/checkpoints/segformer_b2/best.pt"
-CKPT_B = "/workspace/checkpoints/segformer_b2_aug/best.pt"
+CKPT_A = "models/segformer_b2.pt"       # = /workspace/checkpoints/segformer_b2/best.pt
+CKPT_B = "models/segformer_b2_aug.pt"   # = /workspace/checkpoints/segformer_b2_aug/best.pt
 CROP = 640          # px around the field at native resolution; smaller images are shown whole
 N_WORST_WR = 5
 
@@ -67,11 +69,13 @@ def crop_window(mask, crop=CROP):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="results/final/examples")
+    ap.add_argument("--ckpt-a", default=CKPT_A, help="SegFormer-B2")
+    ap.add_argument("--ckpt-b", default=CKPT_B, help="SegFormer-B2 + aug")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    ma, mb = load_model(CKPT_A, device, use_noise=False), load_model(CKPT_B, device, use_noise=False)
+    ma, mb = load_model(args.ckpt_a, device, use_noise=False), load_model(args.ckpt_b, device, use_noise=False)
     feat = pd.read_csv("results/final/test_forgeries_features.csv")
     index = []
     for k, (r, src, kind, why) in enumerate(select(feat)):
@@ -96,11 +100,11 @@ def main():
             ax[row, 1].imshow(gt[sl], cmap="gray", vmin=0, vmax=1); ax[row, 1].set_title("true mask (white = forged)", fontsize=9)
             ax[row, 2].imshow(img[sl]); ax[row, 2].imshow(prob[sl], cmap="magma", alpha=0.55, vmin=0, vmax=1)
             ax[row, 2].contour(gt[sl], levels=[0.5], colors="lime", linewidths=1)
-            ax[row, 2].set_title(f"ensemble map ({tag}): IoU {iou:.2f}, score {score:.2f}", fontsize=9)
+            ax[row, 2].set_title(f"model prediction (heatmap), {tag}: IoU {iou:.2f}, score {score:.2f}", fontsize=9)
             for a in ax[row]:
                 a.set_xticks([]); a.set_yticks([])
         fig.suptitle(f"test_v2 · {src} · {kind} · field {r.field}, bbox height {r.bbox_h} px, "
-                     f"{r.mp:.2f} MP — green contour = true field", fontsize=10)
+                     f"{r.mp:.2f} MP — green contour = true forged field", fontsize=10)
         fig.tight_layout()
         rec["file"] = f"{k:02d}_{src}_{kind}.png"
         fig.savefig(out / rec["file"], dpi=90)
@@ -108,9 +112,9 @@ def main():
         index.append(rec)
         print(rec["file"], rec["iou_jpeg0"], rec["iou_jpeg0_saved_csv"], rec["iou_jpeg2"], rec["iou_jpeg2_saved_csv"], flush=True)
     json.dump({"model": "ensemble: pixel-wise max of SegFormer-B2 and SegFormer-B2 + aug maps",
-               "checkpoints": [CKPT_A, CKPT_B], "split": "test_v2 (forged images only)",
+               "checkpoints": [args.ckpt_a, args.ckpt_b], "split": "test_v2 (forged images only)",
                "selection": "by the clean ensemble IoU in the saved per-image CSV; the same image is shown clean and after 2× JPEG",
-               "examples": index}, open(out / "index.json", "w"), indent=1, ensure_ascii=False)
+               "examples": index}, open(out / "index.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 
 
 if __name__ == "__main__":

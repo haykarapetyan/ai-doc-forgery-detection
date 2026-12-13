@@ -1,8 +1,8 @@
 {
  "model": "ensemble: pixel-wise max of SegFormer-B2 and SegFormer-B2 + aug maps",
  "checkpoints": [
-  "/workspace/checkpoints/segformer_b2/best.pt",
-  "/workspace/checkpoints/segformer_b2_aug/best.pt"
+  "models/segformer_b2.pt",
+  "models/segformer_b2_aug.pt"
  ],
  "split": "test_v2 (forged images only)",
  "selection": "by the clean ensemble IoU in the saved per-image CSV; the same image is shown clean and after 2× JPEG",
@@ -36,7 +36,7 @@
    "score_jpeg0": 1.0,
    "iou_jpeg0_saved_csv": 0.912,
    "iou_jpeg2": 0.0,
-   "score_jpeg2": 0.147,
+   "score_jpeg2": 0.146,
    "iou_jpeg2_saved_csv": 0.0
   },
   {
@@ -48,7 +48,7 @@
    "field": "menu.price",
    "bbox_h_px": 15,
    "image_mp": 0.28,
-   "iou_jpeg0": 0.332,
+   "iou_jpeg0": 0.337,
    "score_jpeg0": 0.501,
    "iou_jpeg0_saved_csv": 0.332,
    "iou_jpeg2": 0.0,
@@ -67,7 +67,7 @@
    "iou_jpeg0": 0.964,
    "score_jpeg0": 0.378,
    "iou_jpeg0_saved_csv": 0.964,
-   "iou_jpeg2": 0.749,
+   "iou_jpeg2": 0.75,
    "score_jpeg2": 0.363,
    "iou_jpeg2_saved_csv": 0.749
   },
@@ -116,7 +116,7 @@
    "score_jpeg0": 1.0,
    "iou_jpeg0_saved_csv": 0.969,
    "iou_jpeg2": 0.0,
-   "score_jpeg2": 0.017,
+   "score_jpeg2": 0.016,
    "iou_jpeg2_saved_csv": 0.0
   },
   {
@@ -257,7 +257,7 @@
    "bbox_h_px": 16,
    "image_mp": 0.121,
    "iou_jpeg0": 0.0,
-   "score_jpeg0": 0.034,
+   "score_jpeg0": 0.036,
    "iou_jpeg0_saved_csv": 0.0,
    "iou_jpeg2": 0.0,
    "score_jpeg2": 0.0,
