@@ -1,8 +1,8 @@
 """Gradio demo: ensemble of SegFormer-B2 (model A) and SegFormer-B2 + aug (model B).
 
-Upload a document image -> heatmap of forged regions, binary mask and image-level verdict.
-Optionally the image is re-compressed with JPEG 0-3 times before inference (messenger-style
-re-sharing), and the re-compressed image is what is shown and analysed.
+Upload a document image -> verdict card, before/after slider with the heatmap, close-up of the most
+confident region, binary mask. Optionally the image is re-compressed with JPEG 0-3 times before inference
+(messenger-style re-sharing), and the re-compressed image is what is shown and analysed.
 
 Inference is exactly the one of src/eval.py: sliding window 512 / stride 384 at native resolution,
 ensemble map = pixel-wise max of the two probability maps, image score = mean of the top 0.1%
@@ -17,6 +17,7 @@ import sys
 import time
 from pathlib import Path
 
+import cv2
 import gradio as gr
 import matplotlib
 import numpy as np
@@ -24,17 +25,32 @@ import torch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
-from dataset import jpeg, read_rgb  # noqa: E402
-from eval import load_model, predict_map  # noqa: E402
+from dataset import jpeg, read_mask, read_rgb  # noqa: E402
+from eval import load_model, pixel_f1_iou, predict_map  # noqa: E402
 from model import image_score  # noqa: E402
 
-THR = 0.5
-ALPHA = 0.5
+THR = 0.5          # verdict and mask threshold
+HEAT_MIN = 0.1     # heatmap pixels below this stay unpainted
+ALPHA = 0.55
+MIN_MP = 0.3       # below this the model is unreliable (small WildReceipt photos)
+MIN_QUALITY = 80   # JPEG quality below this: unreliable
+DISPLAY_SIDE = 1000  # small images are enlarged to about this size for display
 CKPTS = {"A": "segformer_b2.pt", "B": "segformer_b2_aug.pt"}
 NAMES = {"A": "SegFormer-B2", "B": "SegFormer-B2 + aug"}
+
+# Ensemble, test_v2 clean, threshold 0.5, from results/ensemble_b2_b2aug_test_v2_jpeg0_per_image.csv
+# (613 forged + 613 verified authentic; see results.md 2026-12-14)
+FNR_ALL, FNR_WR, FPR_ALL = 0.188, 0.258, 0.052
+
+COL = {"bg": "#F7F5F0", "text": "#14213D", "accent": "#D9622B", "second": "#2F6FB3", "gt": (46, 204, 64)}
 EXAMPLES_DIR = ROOT / "demo" / "examples"
-EXAMPLES = ["cord_forged_v2_000000142.png", "wildreceipt_forged_median_v2_000000365.png",
-            "wildreceipt_forged_worst_v2_000000404.png", "wildreceipt_authentic_v2_000000365.png"]
+# file -> caption; the true mask is <stem>_mask.png next to it
+EXAMPLES = {
+    "cord_forged_v2_000000142.png": "CORD — подделка (находится)",
+    "wildreceipt_forged_median_v2_000000365.png": "WildReceipt — подделка (найдена чисто, теряется после 2× JPEG)",
+    "wildreceipt_forged_worst_v2_000000404.png": "WildReceipt — подделка (модель пропускает)",
+    "wildreceipt_authentic_v2_000000365.png": "WildReceipt — подлинник",
+}
 
 _models: dict = {}
 _device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -70,67 +86,251 @@ def analyse(img: np.ndarray, batch: int = 4):
     return ens.cpu().numpy(), scores
 
 
-def overlay(img: np.ndarray, prob: np.ndarray, cmap="jet") -> np.ndarray:
-    """Semi-transparent heatmap over the image; pixels below THR are left untouched."""
-    colors = (matplotlib.colormaps[cmap](prob)[..., :3] * 255).astype(np.float32)
+def true_mask(path: str, shape) -> np.ndarray | None:
+    """Ground-truth mask if the file is one of the bundled examples (matched by name and size)."""
+    name = Path(path).name
+    m = EXAMPLES_DIR / (Path(name).stem + "_mask.png")
+    if name not in EXAMPLES or not m.exists():
+        return None
+    gt = read_mask(str(m), shape).astype(bool)
+    return gt if gt.shape == tuple(shape[:2]) else None
+
+
+# ---------------------------------------------------------------- drawing
+def _thick(img):
+    return max(1, round(max(img.shape[:2]) / 500))
+
+
+def regions(prob: np.ndarray, min_px: int = 16):
+    """Connected regions of prob >= THR: list of (x, y, w, h, max prob), most confident first."""
+    n, lab, stats, _ = cv2.connectedComponentsWithStats((prob >= THR).astype(np.uint8), connectivity=8)
+    out = []
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        if area >= min_px:
+            out.append((int(x), int(y), int(w), int(h), float(prob[lab == i].max())))
+    return sorted(out, key=lambda r: -r[4])
+
+
+def dashed_contour(img: np.ndarray, mask: np.ndarray, color, t: int, dash: int = 8):
+    cs, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    d = dash * t
+    for c in cs:
+        pts = c[:, 0]
+        for i in range(len(pts) - 1):
+            if (i // d) % 2 == 0:
+                cv2.line(img, tuple(int(v) for v in pts[i]), tuple(int(v) for v in pts[i + 1]), color, t, cv2.LINE_AA)
+
+
+def heatmap(img: np.ndarray, prob: np.ndarray, regs, gt=None) -> np.ndarray:
+    """inferno heatmap (prob >= HEAT_MIN), boxes with score around regions >= THR, dashed true field."""
+    colors = (matplotlib.colormaps["inferno"](prob)[..., :3] * 255).astype(np.float32)
     out = img.astype(np.float32)
-    hot = prob >= THR
+    hot = prob >= HEAT_MIN
     out[hot] = (1 - ALPHA) * out[hot] + ALPHA * colors[hot]
-    return out.round().astype(np.uint8)
+    out = out.round().astype(np.uint8)
+    t = _thick(img)
+    accent = tuple(int(COL["accent"][i:i + 2], 16) for i in (1, 3, 5))
+    if gt is not None and gt.any():
+        dashed_contour(out, gt, COL["gt"], t + 1)
+    fs = 0.45 * t
+    for x, y, w, h, p in regs:
+        cv2.rectangle(out, (x - 2 * t, y - 2 * t), (x + w + 2 * t, y + h + 2 * t), accent, t + 1)
+        label = f"{p:.2f}"
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, fs, t)
+        ty = y - 3 * t if y - 3 * t - th > 0 else y + h + 3 * t + th
+        cv2.rectangle(out, (x - 2 * t, ty - th - 2 * t), (x - 2 * t + tw + 4 * t, ty + 2 * t), accent, -1)
+        cv2.putText(out, label, (x, ty), cv2.FONT_HERSHEY_SIMPLEX, fs, (255, 255, 255), t, cv2.LINE_AA)
+    return out
 
 
-def run(path: str, n_jpeg: int = 0, quality: int = 75):
+def close_up(img: np.ndarray, reg, zoom: int = 3, max_side: int = 1400) -> np.ndarray:
+    """The most confident region with some context, enlarged x3 (less if it would be huge)."""
+    x, y, w, h, _ = reg
+    pad = max(16, int(0.3 * max(w, h)))
+    H, W = img.shape[:2]
+    x0, y0, x1, y1 = max(0, x - pad), max(0, y - pad), min(W, x + w + pad), min(H, y + h + pad)
+    crop = img[y0:y1, x0:x1].copy()
+    z = max(1, min(zoom, max_side // max(crop.shape[:2])))
+    crop = cv2.resize(crop, None, fx=z, fy=z, interpolation=cv2.INTER_NEAREST)
+    accent = tuple(int(COL["accent"][i:i + 2], 16) for i in (1, 3, 5))
+    cv2.rectangle(crop, ((x - x0) * z, (y - y0) * z), ((x - x0 + w) * z, (y - y0 + h) * z), accent, 2)
+    return crop
+
+
+# ---------------------------------------------------------------- pipeline
+def run(path: str, n_jpeg: int = 0, quality: int = 85):
     """Full pipeline for one file: read -> optional JPEG chain -> ensemble -> outputs."""
     if path is None:
-        raise gr.Error("Upload an image first.")
+        raise gr.Error("Загрузите изображение.")
     img = recompress(read_rgb(path), n_jpeg, quality)
     t = time.perf_counter()
     prob, scores = analyse(img)
     if _device == "cuda":
         torch.cuda.synchronize()
     seconds = time.perf_counter() - t
-    mask = ((prob >= THR) * 255).astype(np.uint8)
-    return overlay(img, prob), mask, scores, seconds, img
+    gt = true_mask(path, img.shape)
+    regs = regions(prob)
+    # display only: small images are enlarged (nearest, integer factor) so boxes and labels stay readable
+    k = max(1, DISPLAY_SIDE // max(img.shape[:2]))
+    big = lambda a: np.repeat(np.repeat(a, k, 0), k, 1) if k > 1 else a  # noqa: E731
+    shown = big(img)
+    regs_big = [(x * k, y * k, w * k, h * k, p) for x, y, w, h, p in regs]
+    vis = heatmap(shown, big(prob), regs_big, big(gt) if gt is not None else None)
+    return {"img": img, "prob": prob, "scores": scores, "seconds": seconds, "gt": gt, "regions": regs,
+            "shown": shown, "vis": vis, "mask": ((prob >= THR) * 255).astype(np.uint8)}
+
+
+def warnings_for(img, n_jpeg, quality):
+    why = []
+    mp = img.shape[0] * img.shape[1] / 1e6
+    if mp < MIN_MP:
+        why.append(f"маленькое изображение ({mp:.2f} Мп < {MIN_MP} Мп)")
+    if int(n_jpeg) > 0 and int(quality) < MIN_QUALITY:
+        why.append(f"пересжатие JPEG с качеством {int(quality)} < {MIN_QUALITY}")
+    return why
+
+
+def verdict_html(s, why, iou=None) -> str:
+    found = s["ensemble"] >= THR
+    color = COL["accent"] if found else "#5B6B82"
+    title = "Найдены следы подделки" if found else "Следов подделки не найдено"
+    pos = min(max(s["ensemble"], 0), 1) * 100
+    warn = (f'<div class="warn">⚠ Зона, где модель ненадёжна: {"; ".join(why)}</div>' if why else "")
+    iou_txt = f' · IoU с настоящим полем: <b>{iou:.2f}</b>' if iou is not None else ""
+    return f"""
+<div class="verdict" style="border-left: 6px solid {color}">
+  <div class="v-title" style="color:{color}">{title}</div>
+  <div class="v-sub">Это не доказательство подлинности.</div>
+  <div class="bar"><div class="fill" style="width:{pos:.1f}%; background:{color}"></div>
+    <div class="thr" title="порог 0.5"></div></div>
+  <div class="bar-legend"><span>0</span><span>порог 0.5</span><span>1</span></div>
+  <div class="v-scores">score ансамбля <b>{s['ensemble']:.3f}</b> · A ({NAMES['A']}) {s['A']:.3f} · B ({NAMES['B']}) {s['B']:.3f}{iou_txt}</div>
+  <div class="v-rates">На тесте v2 при этом пороге пропускается {FNR_ALL:.0%} подделок (WildReceipt — {FNR_WR:.0%}),
+    ложных срабатываний {FPR_ALL:.0%}.</div>
+  {warn}
+</div>"""
 
 
 def ui_predict(path, n_jpeg, quality):
-    vis, mask, s, seconds, img = run(path, n_jpeg, quality)
-    forged = s["ensemble"] >= THR
-    verdict = "🔴 **ПОДДЕЛКА**" if forged else "🟢 **ПОДЛИННИК**"
-    jpeg_txt = "без пересжатия" if int(n_jpeg) == 0 else f"{int(n_jpeg)}× JPEG, качество {int(quality)}"
-    text = (f"### {verdict}\n\n"
-            f"| | score |\n|---|---|\n"
-            f"| **ансамбль (max карт)** | **{s['ensemble']:.3f}** |\n"
-            f"| модель A ({NAMES['A']}) | {s['A']:.3f} |\n"
-            f"| модель B ({NAMES['B']}) | {s['B']:.3f} |\n\n"
-            f"Порог 0.5. Вход: {img.shape[1]}×{img.shape[0]} px, {jpeg_txt}. "
-            f"Площадь маски: {(mask > 0).mean() * 100:.2f}% изображения. "
-            f"Инференс: {seconds:.1f} с на {_device}.")
-    return vis, mask, text
+    n_jpeg = int(n_jpeg)
+    r = run(path, n_jpeg, quality)
+    img, s = r["img"], r["scores"]
+    iou = None
+    if r["gt"] is not None and r["gt"].any():
+        iou = pixel_f1_iou(r["prob"] >= THR, r["gt"])[1]
+    html = verdict_html(s, warnings_for(img, n_jpeg, quality), iou)
+    crop = close_up(img, r["regions"][0]) if r["regions"] else None
+    crop_md = "" if crop is not None else "**Подозрительных областей нет.**"
+    jpeg_txt = "без пересжатия" if n_jpeg == 0 else f"{n_jpeg}× JPEG, качество {int(quality)}"
+    details = (f"Вход: {img.shape[1]}×{img.shape[0]} px ({img.shape[0] * img.shape[1] / 1e6:.2f} Мп), {jpeg_txt}. "
+               f"Областей ≥ 0.5: {len(r['regions'])}, площадь маски {(r['mask'] > 0).mean() * 100:.2f}%. "
+               f"Инференс: {r['seconds']:.2f} с на {_device}.")
+    return (html, (r["shown"], r["vis"]), gr.update(value=crop, visible=crop is not None),
+            gr.update(value=crop_md, visible=crop is None), r["mask"], details)
+
+
+# ---------------------------------------------------------------- UI
+def pick_example(evt: gr.SelectData):
+    """Gallery click -> the example file goes to the input (its name lets run() find the true mask)."""
+    return str(EXAMPLES_DIR / list(EXAMPLES)[evt.index])
+
+
+CSS = f"""
+.gradio-container {{ background: {COL['bg']} !important; max-width: 1840px !important; }}
+h1, h2, h3, .v-title {{ font-family: 'Space Grotesk', 'Inter', sans-serif !important; }}
+.card {{ background: #FFFFFF; border-radius: 14px !important; box-shadow: 0 2px 14px rgba(20,33,61,.08);
+         padding: 14px !important; border: none !important; }}
+.header h1 {{ margin: 0 0 2px 0; font-size: 26px; color: {COL['text']}; }}
+.header p {{ margin: 0 0 8px 0; color: #4A5672; }}
+.badge {{ display: inline-block; padding: 3px 10px; margin-right: 6px; border-radius: 999px; font-size: 13px;
+          background: #E9EEF6; color: {COL['second']}; font-weight: 600; }}
+.badge.acc {{ background: #FBE9E0; color: {COL['accent']}; }}
+.verdict {{ background: #FFFFFF; border-radius: 14px; padding: 12px 16px; box-shadow: 0 2px 14px rgba(20,33,61,.08); }}
+.v-title {{ font-size: 26px; font-weight: 700; line-height: 1.15; }}
+.v-sub {{ font-size: 12px; color: #6B7590; margin-bottom: 8px; }}
+.bar {{ position: relative; height: 12px; background: #E6E8EE; border-radius: 6px; overflow: hidden; }}
+.bar .fill {{ height: 100%; border-radius: 6px; }}
+.bar .thr {{ position: absolute; left: 50%; top: -2px; width: 2px; height: 16px; background: {COL['text']}; }}
+.bar-legend {{ display: flex; justify-content: space-between; font-size: 11px; color: #6B7590; margin-top: 2px; }}
+.v-scores {{ font-size: 13px; color: {COL['text']}; margin-top: 4px; }}
+.v-rates {{ font-size: 12px; color: #4A5672; margin-top: 4px; }}
+.warn {{ margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: #FFF4C2; color: #6B5300;
+         border: 1px solid #F0D264; font-size: 13px; }}
+.examples .caption-label {{ white-space: normal !important; font-size: 11px !important; line-height: 1.2; }}
+.legend {{ font-size: 12px; color: #4A5672; }}
+.legend .sw {{ display: inline-block; width: 26px; height: 0; vertical-align: middle; margin: 0 4px 0 10px; }}
+"""
+
+LEGEND = (f'<div class="legend">Перетащите ползунок: исходник ↔ тепловая карта. '
+          f'<span class="sw" style="height:10px;width:60px;background:linear-gradient(90deg,#000004,#781c6d,#ed6925,#fcffa4)"></span>'
+          f'вероятность подделки {HEAT_MIN}–1'
+          f'<span class="sw" style="border-top:3px solid {COL["accent"]}"></span>область ≥ 0.5 и её score'
+          f'<span class="sw" style="border-top:3px dashed rgb{COL["gt"]}"></span>настоящее поле (только для примеров)</div>')
+
+LIMITS = """
+- **Фото чеков + незнакомый генератор.** На маленьких фото чеков (WildReceipt) подделки GPT-Image-2 пропускаются
+  заметно чаще: 26% против 0% на сканах CORD (test_v2, без пересжатия).
+- **Поля ниже 15 px.** Чем меньше поле и изображение, тем слабее след: на WildReceipt IoU 0.16 для полей < 15 px против 0.92 для ≥ 45 px.
+- **JPEG с качеством < 80.** После пересжатия, как в мессенджерах, след генератора стирается: после 2× JPEG
+  пропускается 67% подделок test_v2. Модель B обучена на пересжатиях, но и она теряет мелкие поля.
+- Score — это не вероятность подделки документа, а уверенность модели; порог 0.5 выбран заранее, не подобран на тесте.
+"""
+
+
+def theme():
+    return gr.themes.Base(
+        primary_hue=gr.themes.Color(*(["#FBE9E0"] * 3 + ["#F2A57E", "#E8814F", "#D9622B", "#C4551F", "#A8471A", "#8A3A15", "#6E2E11", "#55230D"])),
+        font=[gr.themes.GoogleFont("Inter"), "system-ui", "sans-serif"],
+    ).set(body_background_fill=COL["bg"], body_text_color=COL["text"], block_radius="14px",
+          button_primary_background_fill=COL["accent"], button_primary_background_fill_hover="#C4551F",
+          button_primary_text_color="#FFFFFF", slider_color=COL["accent"], checkbox_label_background_fill_selected=COL["accent"],
+          checkbox_label_text_color_selected="#FFFFFF")
 
 
 def build_ui():
-    with gr.Blocks(title="AI document forgery detector") as demo:
-        gr.Markdown("# Детектор ИИ-подделок в документах\n"
-                    "Ансамбль SegFormer-B2 и SegFormer-B2 + aug (попиксельный max карт), обучение на AIForge-Doc v1. "
-                    "Цветом показаны области с вероятностью подделки ≥ 0.5. "
-                    "Слайдеры JPEG пересжимают изображение перед анализом, как при пересылке в мессенджере.")
-        with gr.Row():
-            with gr.Column(scale=1):
-                # filepath + image_mode=None: gradio passes the uploaded file as is (no re-encoding)
-                inp = gr.Image(type="filepath", image_mode=None, label="Изображение документа", sources=["upload"])
-                n_jpeg = gr.Slider(0, 3, value=0, step=1, label="Число пересжатий JPEG")
-                quality = gr.Slider(60, 95, value=75, step=1, label="Качество JPEG")
-                btn = gr.Button("Анализировать", variant="primary")
-                gr.Examples([[str(EXAMPLES_DIR / f), 0, 75] for f in EXAMPLES], inputs=[inp, n_jpeg, quality],
-                            label="Примеры из test_v2 (GPT-Image-2, не виден при обучении)")
-            with gr.Column(scale=2):
-                txt = gr.Markdown()
-                with gr.Row():
-                    # png: the default webp output is lossy and would hide JPEG artefacts
-                    vis = gr.Image(label="Тепловая карта (на анализируемом изображении)", format="png")
-                    mask = gr.Image(label="Маска (порог 0.5)", format="png", image_mode="L")
-        btn.click(ui_predict, [inp, n_jpeg, quality], [vis, mask, txt])
+    with gr.Blocks(title="Детектор ИИ-подделок в документах") as demo:
+        gr.HTML('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap">'
+                '<div class="header"><h1>Детектор ИИ-подделок в документах</h1>'
+                '<p>Находит поля чеков и форм (суммы, даты, номера), перерисованные диффузионной моделью, и показывает, где они.</p>'
+                '<span class="badge">Обучение: Gemini + Ideogram (v1)</span>'
+                '<span class="badge acc">Тест: GPT-Image-2 (не видел при обучении)</span>'
+                '<span class="badge">Порог 0.5</span></div>')
+        with gr.Row(equal_height=False):
+            with gr.Column(scale=1, min_width=340):
+                with gr.Group(elem_classes="card"):
+                    gr.Markdown("### Вход")
+                    # filepath + image_mode=None: gradio passes the uploaded file as is (no re-encoding)
+                    inp = gr.Image(type="filepath", image_mode=None, label="Изображение документа", sources=["upload"], height=200)
+                    n_jpeg = gr.Radio([0, 1, 2, 3], value=0, label="Число пересжатий JPEG (как при пересылке в мессенджере)")
+                    quality = gr.Slider(60, 95, value=85, step=1, label="Качество JPEG", interactive=False)
+                    btn = gr.Button("Анализировать", variant="primary")
+                with gr.Group(elem_classes="card"):
+                    gr.Markdown("### Примеры из test_v2")
+                    gallery = gr.Gallery([(str(EXAMPLES_DIR / f), c) for f, c in EXAMPLES.items()], show_label=False,
+                                         columns=2, height=300, object_fit="cover", allow_preview=False,
+                                         elem_classes="examples")
+            with gr.Column(scale=3):
+                with gr.Row(equal_height=False):
+                    with gr.Column(scale=2, min_width=420):
+                        verdict = gr.HTML('<div class="verdict"><div class="v-sub">Загрузите изображение или выберите пример '
+                                          'и нажмите «Анализировать».</div></div>')
+                        slider = gr.ImageSlider(label="До / после", format="png", height=560, type="numpy",
+                                                show_label=False, slider_position=50)
+                        gr.HTML(LEGEND)
+                    with gr.Column(scale=1, min_width=300):
+                        with gr.Group(elem_classes="card"):
+                            gr.Markdown("### Крупный план")
+                            crop = gr.Image(show_label=False, format="png", height=260, visible=False)
+                            crop_md = gr.Markdown("Самая уверенная найденная область, увеличение ×3.")
+                        with gr.Accordion("Подробнее", open=False):
+                            mask = gr.Image(label="Маска (порог 0.5)", format="png", image_mode="L", height=220)
+                            details = gr.Markdown()
+                        with gr.Accordion("Ограничения", open=False):
+                            gr.Markdown(LIMITS)
+        n_jpeg.change(lambda n: gr.update(interactive=int(n) > 0), n_jpeg, quality)
+        gallery.select(pick_example, None, inp)
+        btn.click(ui_predict, [inp, n_jpeg, quality], [verdict, slider, crop, crop_md, mask, details])
     return demo
 
 
@@ -145,7 +345,7 @@ def main():
     _device = args.device
     get_models(Path(args.models_dir))  # fail early if the weights are missing
     print(f"models loaded on {_device}", flush=True)
-    build_ui().launch(server_port=args.port, share=args.share)
+    build_ui().launch(server_port=args.port, share=args.share, theme=theme(), css=CSS)
 
 
 if __name__ == "__main__":

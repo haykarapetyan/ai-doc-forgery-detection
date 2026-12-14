@@ -653,3 +653,32 @@ Reading: B beats TruFor on test_v2 with intervals far from zero, clean and after
 **Also fixed today.** `src/final_examples.py`: the third panel is titled "model prediction (heatmap)" and the figure title says "green contour = true forged field", so the contour is not mistaken for a prediction; figures regenerated on the laptop (IoU equal to the saved CSVs within 0.005, fp16 on another GPU). `src/final_report.py` and `src/final_examples.py` now write their text files as UTF-8 (on Windows the default encoding garbled "×" and "–").
 
 **Clean-clone check (2026-12-13).** Fresh `git clone` into an empty folder, new Python 3.12 venv, README followed step by step on the laptop: `pip install` (torch cu134 + requirements, ~20 min, mostly the 2.2 GB torch wheel), `scripts/download_weights.py` (both checkpoints from release v1.0, sha256 ok; private repository, token taken from the GitHub CLI), demo with an empty Hugging Face cache (all 4 examples give the scores above), `eval.py --limit 40 --jpeg 0 2` (2 min), `eval_ensemble.py --limit 20` (scores within 0.003 and IoU within 0.002 of the saved per-image CSVs), `final_report.py` and `bootstrap.py` (all markdown/CSV outputs identical to git; only PNG bytes differ). Not done literally: the dataset download, because this machine has no HF token and the data is ~20 GB. `download.py` without a token stops with the expected message, the Google Drive link answers with the "Download anyway" page the README describes, and the evaluation used the local copies of the same pinned revisions (v1 `b8db565`, v2 `6c9f740`, v2 package sha256 `e546e32e…`). README additions from the check: venv activation in PowerShell / Git Bash, the harmless symlink warning of `huggingface_hub` on Windows, the run time of the quick evaluation.
+
+### 2026-12-14 — Demo redesign: verdict wording, error rates, reliability warnings
+
+The working demo before this change is tagged `demo-working`. Models and inference unchanged (functions of `src/eval.py`).
+
+**Error rates of the ensemble at threshold 0.5** (shown under the verdict), from `results/ensemble_b2_b2aug_test_v2_jpeg*_per_image.csv`; FNR = share of forgeries with score < 0.5, FPR = share of verified authentic images with score ≥ 0.5:
+
+| test_v2, ensemble | forged / authentic | FNR clean | FPR clean | FNR 2× JPEG | FPR 2× JPEG |
+|---|---|---|---|---|---|
+| all | 613 / 613 | **18.8%** | **5.2%** | 67.4% | 4.9% |
+| CORD | 197 / 197 | 0.0% | 3.0% | 50.8% | 3.0% |
+| XFUND | 83 / 83 | 49.4% | 8.4% | 72.3% | 9.6% |
+| SROIE | 66 / 66 | 7.6% | 10.6% | 51.5% | 7.6% |
+| WildReceipt | 267 / 267 | 25.8% | 4.5% | 82.0% | 4.1% |
+
+The line in the demo: "On test v2 at this threshold 19% of forgeries are missed (WildReceipt 26%), false alarms 5%". XFUND has the highest clean miss rate (49%) although its IoU is good when found: its scores sit just below 0.5 (the best XFUND example has IoU 0.96 at score 0.38), so XFUND is a calibration problem rather than a localisation one.
+
+**Demo examples 2 and 4 (the TAVERNE DU PASSAGE receipt) checked.** `wildreceipt_forged_median_v2_000000365.png` is v2 test forgery 000000365 (WildReceipt, field `Telephone_key`, "…de12è24heures" → "…de94è24heures"); `wildreceipt_authentic_v2_000000365.png` is its verified pair from `data/pairs.csv`. Same size (338×450), identical to the forgery outside the mask pixel for pixel (max difference 0), 92% of the 2576 mask pixels changed. Clean ensemble score of the forgery 1.000 (IoU 0.70), of the authentic 0.000, as in the report. True masks of all four examples are now in `demo/examples/*_mask.png` (all-zero for the authentic one).
+
+Demo check (Chrome 1920×1080, `HF_HUB_OFFLINE=1`, screenshots `results/final/demo_*.png`), ensemble score / IoU with the true field:
+
+| example | clean | 2× JPEG q85 | 2× JPEG q75 |
+|---|---|---|---|
+| CORD forgery (found) | 1.000 / 0.98 | 0.721 / 0.53 | 0.384 / 0.00 (warning) |
+| WildReceipt forgery (found clean, lost after 2× JPEG) | 1.000 / 0.70 (warning < 0.3 MP) | 0.001 / 0.00 | 0.000 / 0.00 |
+| WildReceipt forgery (missed) | 0.002 / 0.00 | 0.002 / 0.00 | 0.002 / 0.00 |
+| WildReceipt authentic | 0.000 | 0.001 | 0.000 |
+
+Own upload (a 12 MP CORD scan under another name, so no true mask): score 1.000, 6 s. No errors in the browser console or the server log.

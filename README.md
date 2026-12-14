@@ -84,10 +84,16 @@ python app/app.py                      # http://127.0.0.1:7860 ; cuda if availab
 python app/app.py --device cpu         # force CPU;  --share for a public gradio.live link
 ```
 
-Only the weights are needed, not the datasets. Upload a receipt or form (PNG/JPEG); the demo shows the image with
-the ensemble heatmap (areas with probability ≥ 0.5), the binary mask at 0.5, and the scores of the ensemble and of
-both models. The two sliders re-compress the image with JPEG (0–3 passes, quality 60–95) before inference, and the
-re-compressed image is the one shown, to see what messenger re-sharing does to the detection.
+Only the weights are needed, not the datasets. Upload a receipt or form (PNG/JPEG) or click one of the four
+examples, choose the number of JPEG re-compressions (0–3, as when an image is forwarded in a messenger) and the
+quality (60–95, default 85), and press *Analyse*. The page shows: a verdict card ("traces of forgery found" /
+"not found" at score 0.5, with a reminder that "not found" is not a proof of authenticity, the scores of the
+ensemble and of A and B, and the miss / false-alarm rates of the ensemble on test_v2), a yellow warning when the
+input is in a zone where the model is unreliable (< 0.3 MP, or JPEG quality < 80), a before/after slider with the
+heatmap (inferno, probability ≥ 0.1), boxes with scores around regions ≥ 0.5 and, for the examples, the true forged
+field as a green dashed line with its IoU; a ×3 close-up of the most confident region; the binary mask and timing
+under "Details"; the known limitations. The analysed (re-compressed) image is the one shown.
+Screenshots: `results/final/demo_*.png`. Works offline (`HF_HUB_OFFLINE=1`) once the `nvidia/mit-b2` config is cached.
 Four test_v2 examples are in [`demo/examples/`](demo/examples/README.md).
 
 Inference is the one of `src/eval.py` (sliding window 512 / stride 384 at native resolution, pixel-wise max of the
