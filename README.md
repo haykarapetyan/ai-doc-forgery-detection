@@ -93,7 +93,7 @@ input is in a zone where the model is unreliable (< 0.3 MP, or JPEG quality < 80
 heatmap (inferno, probability ≥ 0.1), boxes with scores around regions ≥ 0.5 and, for the examples, the true forged
 field as a green dashed line with its IoU; a ×3 close-up of the most confident region; the binary mask and timing
 under "Details"; the known limitations. The analysed (re-compressed) image is the one shown.
-Screenshots: `results/final/demo_*.png`. Works offline (`HF_HUB_OFFLINE=1`) once the `nvidia/mit-b2` config is cached.
+Light and dark themes follow the system setting (force one with `?__theme=light` or `?__theme=dark`); screenshots: `results/final/demo_light_*.png`, `demo_dark_*.png`. Works offline (`HF_HUB_OFFLINE=1`) once the `nvidia/mit-b2` config is cached.
 Four test_v2 examples are in [`demo/examples/`](demo/examples/README.md).
 
 Inference is the one of `src/eval.py` (sliding window 512 / stride 384 at native resolution, pixel-wise max of the

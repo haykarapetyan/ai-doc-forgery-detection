@@ -682,3 +682,5 @@ Demo check (Chrome 1920×1080, `HF_HUB_OFFLINE=1`, screenshots `results/final/de
 | WildReceipt authentic | 0.000 | 0.001 | 0.000 |
 
 Own upload (a 12 MP CORD scan under another name, so no true mask): score 1.000, 6 s. No errors in the browser console or the server log.
+
+**Demo themes (2026-12-15).** The page styles no longer hard-code colours: two palettes (light / dark) are defined once as CSS variables (`:root` and `.dark`) and as Gradio theme pairs (`*_dark`), and every rule uses `var(--app-*)`. Contrast of text on its background (WCAG ratio), light / dark: verdict "found" 5.5 / 6.5, "not found" 7.0 / 7.5, secondary text 5.9 / 7.0, warning 7.7 / 9.0. Exception: the white label of the "Analyse" button on the accent #D9622B is 3.7:1 in the light theme (5.4:1 in the dark one with #E8743C). Checked in Chrome at 1920×1080 with `?__theme=light` and `?__theme=dark`, all four examples in each: same scores as above, no console errors; the whole page down to the examples ends at 990 px. Screenshots `results/final/demo_light_*.png`, `demo_dark_*.png` replace the earlier `demo_0*.png` of the first redesign (still in git history).

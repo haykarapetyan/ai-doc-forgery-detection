@@ -42,7 +42,8 @@ NAMES = {"A": "SegFormer-B2", "B": "SegFormer-B2 + aug"}
 # (613 forged + 613 verified authentic; see results.md 2026-12-14)
 FNR_ALL, FNR_WR, FPR_ALL = 0.188, 0.258, 0.052
 
-COL = {"bg": "#F7F5F0", "text": "#14213D", "accent": "#D9622B", "second": "#2F6FB3", "gt": (46, 204, 64)}
+# colours drawn into the output images (pixels, not page styles): boxes and the true field
+COL = {"accent": "#D9622B", "gt": (46, 204, 64)}
 EXAMPLES_DIR = ROOT / "demo" / "examples"
 # file -> caption; the true mask is <stem>_mask.png next to it
 EXAMPLES = {
@@ -193,17 +194,16 @@ def warnings_for(img, n_jpeg, quality):
 
 def verdict_html(s, why, iou=None) -> str:
     found = s["ensemble"] >= THR
-    color = COL["accent"] if found else "#5B6B82"
+    kind = "found" if found else "notfound"
     title = "Найдены следы подделки" if found else "Следов подделки не найдено"
     pos = min(max(s["ensemble"], 0), 1) * 100
     warn = (f'<div class="warn">⚠ Зона, где модель ненадёжна: {"; ".join(why)}</div>' if why else "")
     iou_txt = f' · IoU с настоящим полем: <b>{iou:.2f}</b>' if iou is not None else ""
     return f"""
-<div class="verdict" style="border-left: 6px solid {color}">
-  <div class="v-title" style="color:{color}">{title}</div>
+<div class="verdict {kind}">
+  <div class="v-title">{title}</div>
   <div class="v-sub">Это не доказательство подлинности.</div>
-  <div class="bar"><div class="fill" style="width:{pos:.1f}%; background:{color}"></div>
-    <div class="thr" title="порог 0.5"></div></div>
+  <div class="bar"><div class="fill" style="width:{pos:.1f}%"></div><div class="thr" title="порог 0.5"></div></div>
   <div class="bar-legend"><span>0</span><span>порог 0.5</span><span>1</span></div>
   <div class="v-scores">score ансамбля <b>{s['ensemble']:.3f}</b> · A ({NAMES['A']}) {s['A']:.3f} · B ({NAMES['B']}) {s['B']:.3f}{iou_txt}</div>
   <div class="v-rates">На тесте v2 при этом пороге пропускается {FNR_ALL:.0%} подделок (WildReceipt — {FNR_WR:.0%}),
@@ -221,13 +221,14 @@ def ui_predict(path, n_jpeg, quality):
         iou = pixel_f1_iou(r["prob"] >= THR, r["gt"])[1]
     html = verdict_html(s, warnings_for(img, n_jpeg, quality), iou)
     crop = close_up(img, r["regions"][0]) if r["regions"] else None
-    crop_md = "" if crop is not None else "**Подозрительных областей нет.**"
+    crop_md = "" if crop is not None else "Подозрительных областей нет."
     jpeg_txt = "без пересжатия" if n_jpeg == 0 else f"{n_jpeg}× JPEG, качество {int(quality)}"
     details = (f"Вход: {img.shape[1]}×{img.shape[0]} px ({img.shape[0] * img.shape[1] / 1e6:.2f} Мп), {jpeg_txt}. "
                f"Областей ≥ 0.5: {len(r['regions'])}, площадь маски {(r['mask'] > 0).mean() * 100:.2f}%. "
                f"Инференс: {r['seconds']:.2f} с на {_device}.")
-    return (html, (r["shown"], r["vis"]), gr.update(value=crop, visible=crop is not None),
-            gr.update(value=crop_md, visible=crop is None), r["mask"], details)
+    return (html, gr.update(value=(r["shown"], r["vis"]), visible=True), gr.update(visible=False),
+            gr.update(value=crop, visible=crop is not None), gr.update(value=crop_md, visible=crop is None),
+            r["mask"], details)
 
 
 # ---------------------------------------------------------------- UI
@@ -236,37 +237,96 @@ def pick_example(evt: gr.SelectData):
     return str(EXAMPLES_DIR / list(EXAMPLES)[evt.index])
 
 
+# Two palettes, one set of rules: colours are defined only as variables (light in :root, dark in .dark,
+# which Gradio puts on <body>); the rules below use var(--...) exclusively.
+PALETTE = {
+    "light": {"bg": "#F7F5F0", "card": "#FFFFFF", "border": "#E6E1D6", "img": "#EFEBE3", "text": "#14213D",
+              "text2": "#5B6478", "accent": "#D9622B", "found": "#B4461A", "notfound": "#4A5A75",
+              "bar": "#E6E1D6", "badge-bg": "#E8EEF7", "badge-text": "#1F5A99", "badge-acc-bg": "#FBE9E0",
+              "badge-acc-text": "#A63F14", "warn-bg": "#FFF4C2", "warn-text": "#5E4A00", "warn-border": "#E9CB5A",
+              "gt": "#1E9E35"},
+    "dark": {"bg": "#12161F", "card": "#1B2130", "border": "#2A3142", "img": "#222938", "text": "#E8EAF0",
+             "text2": "#A3ABBD", "accent": "#E8743C", "found": "#F08A55", "notfound": "#9FB2D1",
+             "bar": "#2A3142", "badge-bg": "#22314A", "badge-text": "#9CC2F0", "badge-acc-bg": "#3A2418",
+             "badge-acc-text": "#F2A27A", "warn-bg": "#3A3112", "warn-text": "#F2D57E", "warn-border": "#6E5B1E",
+             "gt": "#3DDC5A"},
+}
+HEAT_GRADIENT = "#000004, #781C6D, #ED6925, #FCFFA4"  # inferno: the same colours in both themes
+
+
+def _vars(p):
+    return " ".join(f"--app-{k}: {v};" for k, v in p.items()) + f" --app-heat: linear-gradient(90deg, {HEAT_GRADIENT});"
+
+
 CSS = f"""
-.gradio-container {{ background: {COL['bg']} !important; max-width: 1840px !important; }}
-h1, h2, h3, .v-title {{ font-family: 'Space Grotesk', 'Inter', sans-serif !important; }}
-.card {{ background: #FFFFFF; border-radius: 14px !important; box-shadow: 0 2px 14px rgba(20,33,61,.08);
-         padding: 14px !important; border: none !important; }}
-.header h1 {{ margin: 0 0 2px 0; font-size: 26px; color: {COL['text']}; }}
-.header p {{ margin: 0 0 8px 0; color: #4A5672; }}
+:root {{ {_vars(PALETTE['light'])} }}
+.dark {{ {_vars(PALETTE['dark'])} }}
+.gradio-container {{ background: var(--app-bg) !important; max-width: 1840px !important; color: var(--app-text); }}
+h1, h2, h3, .v-title, .card-title {{ font-family: 'Space Grotesk', 'Inter', sans-serif !important; }}
+.card {{ background: var(--app-card) !important; border: 1px solid var(--app-border) !important;
+         border-radius: 12px !important; padding: 12px !important; gap: 8px !important; }}
+.card .block, .card .form {{ margin: 0 !important; }}
+.card-title {{ font-size: 17px; font-weight: 700; color: var(--app-text); background: none; padding: 0; margin: 0; }}
+.header h1 {{ margin: 0 0 2px 0; font-size: 26px; color: var(--app-text); }}
+.header p {{ margin: 0 0 8px 0; color: var(--app-text2); }}
 .badge {{ display: inline-block; padding: 3px 10px; margin-right: 6px; border-radius: 999px; font-size: 13px;
-          background: #E9EEF6; color: {COL['second']}; font-weight: 600; }}
-.badge.acc {{ background: #FBE9E0; color: {COL['accent']}; }}
-.verdict {{ background: #FFFFFF; border-radius: 14px; padding: 12px 16px; box-shadow: 0 2px 14px rgba(20,33,61,.08); }}
+          font-weight: 600; background: var(--app-badge-bg); color: var(--app-badge-text); }}
+.badge.acc {{ background: var(--app-badge-acc-bg); color: var(--app-badge-acc-text); }}
+.verdict {{ background: var(--app-card); border: 1px solid var(--app-border); border-left-width: 6px;
+            border-radius: 12px; padding: 12px 16px; color: var(--app-text); }}
+.verdict.found {{ border-left-color: var(--app-found); }}
+.verdict.notfound {{ border-left-color: var(--app-notfound); }}
+.verdict.found .v-title {{ color: var(--app-found); }}
+.verdict.notfound .v-title {{ color: var(--app-notfound); }}
+.verdict.found .fill {{ background: var(--app-found); }}
+.verdict.notfound .fill {{ background: var(--app-notfound); }}
 .v-title {{ font-size: 26px; font-weight: 700; line-height: 1.15; }}
-.v-sub {{ font-size: 12px; color: #6B7590; margin-bottom: 8px; }}
-.bar {{ position: relative; height: 12px; background: #E6E8EE; border-radius: 6px; overflow: hidden; }}
+.v-sub {{ font-size: 12px; color: var(--app-text2); margin-bottom: 8px; }}
+.bar {{ position: relative; height: 12px; background: var(--app-bar); border-radius: 6px; overflow: hidden; }}
 .bar .fill {{ height: 100%; border-radius: 6px; }}
-.bar .thr {{ position: absolute; left: 50%; top: -2px; width: 2px; height: 16px; background: {COL['text']}; }}
-.bar-legend {{ display: flex; justify-content: space-between; font-size: 11px; color: #6B7590; margin-top: 2px; }}
-.v-scores {{ font-size: 13px; color: {COL['text']}; margin-top: 4px; }}
-.v-rates {{ font-size: 12px; color: #4A5672; margin-top: 4px; }}
-.warn {{ margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: #FFF4C2; color: #6B5300;
-         border: 1px solid #F0D264; font-size: 13px; }}
-.examples .caption-label {{ white-space: normal !important; font-size: 11px !important; line-height: 1.2; }}
-.legend {{ font-size: 12px; color: #4A5672; }}
+.bar .thr {{ position: absolute; left: 50%; top: 0; width: 2px; height: 12px; background: var(--app-text); }}
+.bar-legend {{ display: flex; justify-content: space-between; font-size: 11px; color: var(--app-text2); margin-top: 2px; }}
+.v-scores {{ font-size: 13px; color: var(--app-text); margin-top: 4px; }}
+.v-rates {{ font-size: 12px; color: var(--app-text2); margin-top: 4px; }}
+.warn {{ margin-top: 8px; padding: 6px 10px; border-radius: 8px; font-size: 13px;
+         background: var(--app-warn-bg); color: var(--app-warn-text); border: 1px solid var(--app-warn-border); }}
+.placeholder {{ height: 560px; display: flex; align-items: center; justify-content: center; text-align: center;
+                background: var(--app-img); border: 1px dashed var(--app-border); border-radius: 12px;
+                color: var(--app-text2); font-size: 17px; }}
+.imgbox, .imgbox .image-container, .imgbox .image-frame, .imgbox button {{ background: var(--app-img) !important; }}
+/* segmented 0/1/2/3 switch: no radio circles */
+.seg .wrap {{ display: flex !important; gap: 0 !important; border: 1px solid var(--app-border); border-radius: 10px;
+              overflow: hidden; }}
+.seg label {{ flex: 1; justify-content: center; margin: 0 !important; border-radius: 0 !important; border: none !important;
+              box-shadow: none !important; background: var(--app-img) !important; color: var(--app-text) !important; }}
+.seg label + label {{ border-left: 1px solid var(--app-border) !important; }}
+.seg label.selected {{ background: var(--app-accent) !important; color: var(--app-card) !important; font-weight: 700; }}
+.seg input[type=radio] {{ display: none !important; }}
+/* example gallery: caption under the picture, all four visible */
+.examples .grid-wrap, .examples .grid-container {{ height: auto !important; min-height: 0 !important;
+    max-height: none !important; overflow: visible !important; }}
+.examples .grid-container {{ grid-auto-rows: min-content !important; }}
+.imgbox img {{ background: transparent !important; }}
+.examples .thumbnail-item {{ display: flex !important; flex-direction: column !important; aspect-ratio: auto !important;
+                             height: auto !important; background: var(--app-img) !important; border-radius: 10px !important; }}
+.examples .thumbnail-item img {{ height: 78px !important; width: 100% !important; object-fit: cover; }}
+.examples .caption-label {{ position: static !important; transform: none !important; white-space: normal !important;
+                            max-width: none !important; width: 100%; font-size: 11.5px !important; line-height: 1.25;
+                            padding: 4px 6px !important; background: transparent !important; color: var(--app-text) !important;
+                            border: none !important; text-align: left; overflow: visible !important; }}
+.accordion-card {{ background: var(--app-card) !important; border: 1px solid var(--app-border) !important;
+                   border-radius: 12px !important; }}
+.legend {{ font-size: 12px; color: var(--app-text2); }}
 .legend .sw {{ display: inline-block; width: 26px; height: 0; vertical-align: middle; margin: 0 4px 0 10px; }}
+.legend .sw.heat {{ height: 10px; width: 60px; background: var(--app-heat); border-radius: 2px; border: 1px solid var(--app-border); }}
+.legend .sw.box {{ border-top: 3px solid var(--app-accent); }}
+.legend .sw.gt {{ border-top: 3px dashed var(--app-gt); }}
 """
 
 LEGEND = (f'<div class="legend">Перетащите ползунок: исходник ↔ тепловая карта. '
-          f'<span class="sw" style="height:10px;width:60px;background:linear-gradient(90deg,#000004,#781c6d,#ed6925,#fcffa4)"></span>'
-          f'вероятность подделки {HEAT_MIN}–1'
-          f'<span class="sw" style="border-top:3px solid {COL["accent"]}"></span>область ≥ 0.5 и её score'
-          f'<span class="sw" style="border-top:3px dashed rgb{COL["gt"]}"></span>настоящее поле (только для примеров)</div>')
+          f'<span class="sw heat"></span>вероятность подделки {HEAT_MIN}–1'
+          f'<span class="sw box"></span>область ≥ 0.5 и её score'
+          f'<span class="sw gt"></span>настоящее поле (только для примеров)</div>')
 
 LIMITS = """
 - **Фото чеков + незнакомый генератор.** На маленьких фото чеков (WildReceipt) подделки GPT-Image-2 пропускаются
@@ -279,13 +339,27 @@ LIMITS = """
 
 
 def theme():
+    L, D = PALETTE["light"], PALETTE["dark"]
+    pair = lambda name, key: {name: L[key], f"{name}_dark": D[key]}  # noqa: E731
+    kw = {}
+    for name, key in [("body_background_fill", "bg"), ("body_text_color", "text"), ("body_text_color_subdued", "text2"),
+                      ("background_fill_primary", "card"), ("background_fill_secondary", "img"),
+                      ("block_background_fill", "card"), ("block_border_color", "border"), ("border_color_primary", "border"),
+                      ("block_label_background_fill", "card"), ("block_label_text_color", "text2"),
+                      ("block_title_text_color", "text"), ("block_info_text_color", "text2"),
+                      ("input_background_fill", "img"), ("input_border_color", "border"),
+                      ("button_primary_background_fill", "accent"), ("button_primary_background_fill_hover", "found"),
+                      ("button_primary_text_color", "card"), ("slider_color", "accent"),
+                      ("checkbox_label_background_fill", "img"), ("checkbox_label_background_fill_selected", "accent"),
+                      ("checkbox_label_text_color", "text"), ("checkbox_label_text_color_selected", "card"),
+                      ("button_secondary_background_fill", "img"), ("button_secondary_text_color", "text"),
+                      ("panel_background_fill", "card"), ("panel_border_color", "border")]:
+        kw.update(pair(name, key))
+    accent = L["accent"]
     return gr.themes.Base(
-        primary_hue=gr.themes.Color(*(["#FBE9E0"] * 3 + ["#F2A57E", "#E8814F", "#D9622B", "#C4551F", "#A8471A", "#8A3A15", "#6E2E11", "#55230D"])),
+        primary_hue=gr.themes.Color(*([accent] * 11)),
         font=[gr.themes.GoogleFont("Inter"), "system-ui", "sans-serif"],
-    ).set(body_background_fill=COL["bg"], body_text_color=COL["text"], block_radius="14px",
-          button_primary_background_fill=COL["accent"], button_primary_background_fill_hover="#C4551F",
-          button_primary_text_color="#FFFFFF", slider_color=COL["accent"], checkbox_label_background_fill_selected=COL["accent"],
-          checkbox_label_text_color_selected="#FFFFFF")
+    ).set(block_radius="12px", block_border_width="1px", block_shadow="none", **kw)
 
 
 def build_ui():
@@ -298,39 +372,43 @@ def build_ui():
                 '<span class="badge">Порог 0.5</span></div>')
         with gr.Row(equal_height=False):
             with gr.Column(scale=1, min_width=340):
-                with gr.Group(elem_classes="card"):
-                    gr.Markdown("### Вход")
+                with gr.Column(elem_classes="card"):
+                    gr.HTML('<div class="card-title">Вход</div>')
                     # filepath + image_mode=None: gradio passes the uploaded file as is (no re-encoding)
-                    inp = gr.Image(type="filepath", image_mode=None, label="Изображение документа", sources=["upload"], height=200)
-                    n_jpeg = gr.Radio([0, 1, 2, 3], value=0, label="Число пересжатий JPEG (как при пересылке в мессенджере)")
+                    inp = gr.Image(type="filepath", image_mode=None, label="Изображение документа", sources=["upload"],
+                                   height=150, elem_classes="imgbox")
+                    n_jpeg = gr.Radio([0, 1, 2, 3], value=0, label="Пересжатий JPEG (как в мессенджере)",
+                                      elem_classes="seg")
                     quality = gr.Slider(60, 95, value=85, step=1, label="Качество JPEG", interactive=False)
                     btn = gr.Button("Анализировать", variant="primary")
-                with gr.Group(elem_classes="card"):
-                    gr.Markdown("### Примеры из test_v2")
+                with gr.Column(elem_classes="card"):
+                    gr.HTML('<div class="card-title">Примеры из test_v2</div>')
                     gallery = gr.Gallery([(str(EXAMPLES_DIR / f), c) for f, c in EXAMPLES.items()], show_label=False,
-                                         columns=2, height=300, object_fit="cover", allow_preview=False,
-                                         elem_classes="examples")
+                                         columns=2, height="auto", object_fit="cover", allow_preview=False,
+                                         elem_classes="examples", container=False)
             with gr.Column(scale=3):
                 with gr.Row(equal_height=False):
                     with gr.Column(scale=2, min_width=420):
                         verdict = gr.HTML('<div class="verdict"><div class="v-sub">Загрузите изображение или выберите пример '
                                           'и нажмите «Анализировать».</div></div>')
+                        placeholder = gr.HTML('<div class="placeholder">Выберите пример или загрузите изображение</div>')
                         slider = gr.ImageSlider(label="До / после", format="png", height=560, type="numpy",
-                                                show_label=False, slider_position=50)
+                                                show_label=False, slider_position=50, visible=False, elem_classes="imgbox")
                         gr.HTML(LEGEND)
                     with gr.Column(scale=1, min_width=300):
-                        with gr.Group(elem_classes="card"):
-                            gr.Markdown("### Крупный план")
-                            crop = gr.Image(show_label=False, format="png", height=260, visible=False)
+                        with gr.Column(elem_classes="card"):
+                            gr.HTML('<div class="card-title">Крупный план</div>')
+                            crop = gr.Image(show_label=False, format="png", height=260, visible=False, elem_classes="imgbox")
                             crop_md = gr.Markdown("Самая уверенная найденная область, увеличение ×3.")
-                        with gr.Accordion("Подробнее", open=False):
-                            mask = gr.Image(label="Маска (порог 0.5)", format="png", image_mode="L", height=220)
+                        with gr.Accordion("Подробнее", open=False, elem_classes="accordion-card"):
+                            mask = gr.Image(label="Маска (порог 0.5)", format="png", image_mode="L", height=220,
+                                            elem_classes="imgbox")
                             details = gr.Markdown()
-                        with gr.Accordion("Ограничения", open=False):
+                        with gr.Accordion("Ограничения", open=False, elem_classes="accordion-card"):
                             gr.Markdown(LIMITS)
         n_jpeg.change(lambda n: gr.update(interactive=int(n) > 0), n_jpeg, quality)
         gallery.select(pick_example, None, inp)
-        btn.click(ui_predict, [inp, n_jpeg, quality], [verdict, slider, crop, crop_md, mask, details])
+        btn.click(ui_predict, [inp, n_jpeg, quality], [verdict, slider, placeholder, crop, crop_md, mask, details])
     return demo
 
 
