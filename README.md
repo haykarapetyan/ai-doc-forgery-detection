@@ -13,6 +13,8 @@ Detect and localize document fields (amounts, dates, numbers) that were re-drawn
 
 Masks: 0 = authentic, 255 = forged. Source documents come from CORD, SROIE, WildReceipt and XFUND; train/test splits are made by source document ID to avoid leakage.
 
+Licence: AIForge-Doc v1 and v2 are released under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (non-commercial, attribution, share-alike); the source corpora keep their own licences. The four demo images in `demo/examples/` are AIForge-Doc v2 test images under the same licence.
+
 ## Approach
 
 - RGB branch: SegFormer-B2 (`nvidia/mit-b2`), fine-tuned.
@@ -23,7 +25,15 @@ Masks: 0 = authentic, 255 = forged. Source documents come from CORD, SROIE, Wild
 
 Metrics: image-level AUC-ROC and AP, pixel-level F1 and IoU, plus a degradation curve over 0–3 JPEG recompressions.
 
-## Setup from a clean clone
+## Quick start (setup from a clean clone)
+
+**The demo and its examples work without downloading any data: only the two model weights from the release are
+needed** (steps 1–2, then [Demo](#demo)). The full datasets (~20 GB, Hugging Face token required) are needed only to
+reproduce the evaluation ([Data download](#data-download), [Evaluation](#evaluation)).
+
+Models, as in [results/results.md](results/results.md): **A = SegFormer-B2** (`models/segformer_b2.pt`),
+**B = B2 + aug**, i.e. SegFormer-B2 trained with degradation augmentations (`models/segformer_b2_aug.pt`).
+The demo uses their ensemble (pixel-wise max of the two maps).
 
 Tested on Windows 11 (RTX 4050 laptop and CPU only) with Python 3.12; the same commands work on Linux with the
 paths in the comments.
@@ -62,7 +72,7 @@ GitHub CLI (`gh auth login`). Alternatively download both files from the release
 | file | model | training config |
 |---|---|---|
 | `models/segformer_b2.pt` | A = SegFormer-B2 | `configs/segformer_b2.yaml` |
-| `models/segformer_b2_aug.pt` | B = SegFormer-B2 + degradation augmentations | `configs/segformer_b2_aug.yaml` |
+| `models/segformer_b2_aug.pt` | B = B2 + aug (SegFormer-B2 + degradation augmentations) | `configs/segformer_b2_aug.yaml` |
 
 The first model load also fetches the `nvidia/mit-b2` config from the Hugging Face Hub (a few KB, no token needed).
 On Windows `huggingface_hub` may warn that symlinks are not supported; the warning is harmless.
