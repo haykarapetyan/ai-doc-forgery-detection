@@ -668,7 +668,7 @@ The working demo before this change is tagged `demo-working`. Models and inferen
 | SROIE | 66 / 66 | 7.6% | 10.6% | 51.5% | 7.6% |
 | WildReceipt | 267 / 267 | 25.8% | 4.5% | 82.0% | 4.1% |
 
-The line in the demo: "On test v2 at this threshold 19% of forgeries are missed (WildReceipt 26%), false alarms 5%". XFUND has the highest clean miss rate (49%) although its IoU is good when found: its scores sit just below 0.5 (the best XFUND example has IoU 0.96 at score 0.38), so XFUND is a calibration problem rather than a localisation one.
+The line in the demo: "On test v2 at this threshold 19% of forgeries are missed (WildReceipt 26%), false alarms 5%". XFUND has the highest clean miss rate (49%), but of its 41 missed forgeries 85% are still localised with IoU ≥ 0.5; their scores are low rather than zero (median 0.27, max 0.47; the best XFUND example has IoU 0.96 at score 0.38). So on XFUND the image score is under-confident while the mask is right: a calibration problem rather than a localisation one.
 
 **Demo examples 2 and 4 (the TAVERNE DU PASSAGE receipt) checked.** `wildreceipt_forged_median_v2_000000365.png` is v2 test forgery 000000365 (WildReceipt, field `Telephone_key`, "…de12è24heures" → "…de94è24heures"); `wildreceipt_authentic_v2_000000365.png` is its verified pair from `data/pairs.csv`. Same size (338×450), identical to the forgery outside the mask pixel for pixel (max difference 0), 92% of the 2576 mask pixels changed. Clean ensemble score of the forgery 1.000 (IoU 0.70), of the authentic 0.000, as in the report. True masks of all four examples are now in `demo/examples/*_mask.png` (all-zero for the authentic one).
 
